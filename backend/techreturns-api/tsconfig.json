@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    /* === CORE === */
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2021",
+
+    /* === OUTPUT === */
+    "outDir": "./dist",
+    "sourceMap": true,
+    "incremental": true,
+
+    /* === DECORATORS (NestJS) === */
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+
+    /* === INTEROP === */
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
+    /* === TYPE CHECKING === */
+    "skipLibCheck": true,
+    "strict": false,
+    "forceConsistentCasingInFileNames": true
+  },
+
+  /* 🔴 CLAVE PARA TU ERROR */
+  "include": [
+    "src/**/*.ts"
+  ],
+
+  "exclude": [
+    "node_modules",
+    "dist",
+    "prisma.config.ts"
+  ]
+}
