@@ -1,4 +1,4 @@
-# TechReturns 🚀
+# Tech Returns 🚀
 
 Sistema base estilo Amazon (por sprints) con:
 - **Backend:** NestJS + Prisma + PostgreSQL (Docker)
