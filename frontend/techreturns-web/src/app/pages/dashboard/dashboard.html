@@ -1,0 +1,77 @@
+<div class="wrap">
+  <!-- HEADER -->
+  <div class="top">
+    <div>
+      <h2>Catálogo</h2>
+      <p class="muted">Explora nuestros productos</p>
+    </div>
+
+    <div class="actions">
+      <input
+        type="text"
+        placeholder="Buscar productos (ej: iPhone)"
+        (input)="onSearch($any($event.target).value)"
+      />
+      <button class="btn-outline" (click)="logout()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- USER INFO -->
+  <div class="card" *ngIf="user$ | async as user">
+    <strong>Sesión activa:</strong> {{ user.email }} ({{ user.role }})
+  </div>
+
+  <!-- LOADING -->
+  <div class="card" *ngIf="loading()">
+    Cargando productos...
+  </div>
+
+  <!-- EMPTY -->
+  <div class="card" *ngIf="!loading() && products().length === 0">
+    No se encontraron productos
+  </div>
+
+  <!-- PRODUCTS GRID -->
+  <div class="grid-products" *ngIf="!loading() && products().length">
+    <div class="product-card" *ngFor="let p of products()">
+      <img
+        [src]="p.imageUrl || 'https://dummyimage.com/600x400'"
+        alt="product"
+      />
+
+      <h4>{{ p.title }}</h4>
+      <p class="muted">{{ p.description }}</p>
+
+      <div class="price-row">
+        <strong>${{ p.price }}</strong>
+        <span class="stock">Stock: {{ p.stock }}</span>
+      </div>
+
+      <button
+        class="btn-cart"
+        (click)="addToCart(p)"
+        [disabled]="p.stock === 0"
+      >
+        Agregar al carrito
+      </button>
+    </div>
+  </div>
+
+  <!-- PAGINATION -->
+  <div class="pagination" *ngIf="meta().pages > 1">
+    <button (click)="prevPage()" [disabled]="page() === 1">
+      ← Anterior
+    </button>
+
+    <span>
+      Página {{ meta().page }} de {{ meta().pages }}
+    </span>
+
+    <button
+      (click)="nextPage()"
+      [disabled]="page() === meta().pages"
+    >
+      Siguiente →
+    </button>
+  </div>
+</div>

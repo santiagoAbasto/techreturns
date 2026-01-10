@@ -1,0 +1,80 @@
+<div class="cart-page">
+  <div class="cart-container">
+
+    <h1>Carrito de compras</h1>
+
+    <!-- SIN ITEMS -->
+    <div class="empty" *ngIf="(items$ | async)?.length === 0">
+      <p>🛒 Tu carrito está vacío</p>
+      <a routerLink="/" class="btn">Volver al catálogo</a>
+    </div>
+
+    <!-- CON ITEMS -->
+    <ng-container *ngIf="items$ | async as items">
+      <div class="grid" *ngIf="items.length > 0">
+
+        <!-- LISTA -->
+        <div class="items">
+          <article class="item" *ngFor="let it of items">
+            <img
+              [src]="it.imageUrl || 'https://dummyimage.com/120x120'"
+              [alt]="it.title"
+            />
+
+            <div class="info">
+              <h3>{{ it.title }}</h3>
+              <p class="price">$ {{ it.price }}</p>
+
+              <div class="qty">
+                <button (click)="dec(it.id)">−</button>
+
+                <input
+                  type="number"
+                  min="1"
+                  [max]="it.stock"
+                  [value]="it.qty"
+                  (change)="setQty(it.id, $any($event.target).value)"
+                />
+
+                <button (click)="inc(it.id)">+</button>
+              </div>
+
+              <button class="remove" (click)="remove(it.id)">
+                Quitar
+              </button>
+            </div>
+
+            <div class="total">
+              $ {{ it.qty * it.price }}
+            </div>
+          </article>
+        </div>
+
+        <!-- RESUMEN -->
+        <aside class="summary" *ngIf="totals$ | async as t">
+          <h3>Resumen</h3>
+
+          <div class="row">
+            <span>Productos</span>
+            <span>{{ t.itemsCount }}</span>
+          </div>
+
+          <div class="row total">
+            <span>Subtotal</span>
+            <span>$ {{ t.subtotal }}</span>
+          </div>
+
+          <button routerLink="/checkout" class="btn-primary">
+            Proceder al checkout
+          </button>
+
+          <button class="btn-clear" (click)="clear()">
+            Vaciar carrito
+          </button>
+        </aside>
+
+      </div>
+    </ng-container>
+
+  </div>
+</div>

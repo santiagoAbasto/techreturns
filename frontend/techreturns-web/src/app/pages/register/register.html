@@ -1,0 +1,94 @@
+<div class="page">
+  <div class="card">
+
+    <!-- BRAND -->
+    <div class="brand">
+      <div class="logo">TR</div>
+      <h1>Crear cuenta</h1>
+      <p>Registrate para continuar tu compra</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+
+      <!-- FULL NAME -->
+      <div class="field">
+        <label>Nombre completo</label>
+        <input
+          type="text"
+          formControlName="fullName"
+          placeholder="Juan Pérez"
+          [class.invalid]="f.fullName.touched && f.fullName.invalid"
+        />
+        <small class="hint" *ngIf="f.fullName.touched && f.fullName.invalid">
+          Ingresá tu nombre completo (mínimo 3 caracteres).
+        </small>
+      </div>
+
+      <!-- EMAIL -->
+      <div class="field">
+        <label>Email</label>
+        <input
+          type="email"
+          formControlName="email"
+          placeholder="tu@email.com"
+          [class.invalid]="f.email.touched && f.email.invalid"
+        />
+        <small class="hint" *ngIf="f.email.touched && f.email.invalid">
+          Ingresá un email válido.
+        </small>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="field">
+        <label>Contraseña</label>
+        <input
+          type="password"
+          formControlName="password"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          [class.invalid]="f.password.touched && f.password.invalid"
+        />
+
+        <small class="hint" *ngIf="f.password.touched && f.password.invalid">
+          Mínimo 8 caracteres, con 1 mayúscula, 1 minúscula y 1 número.
+        </small>
+      </div>
+
+      <!-- CONFIRM -->
+      <div class="field">
+        <label>Confirmar contraseña</label>
+        <input
+          type="password"
+          formControlName="confirmPassword"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          [class.invalid]="(f.confirmPassword.touched && f.confirmPassword.invalid) || mismatch"
+        />
+
+        <small class="hint" *ngIf="mismatch && f.confirmPassword.touched">
+          Las contraseñas no coinciden.
+        </small>
+      </div>
+
+      <!-- ERROR -->
+      <div class="error" *ngIf="errorMsg">
+        {{ errorMsg }}
+      </div>
+
+      <!-- BUTTON -->
+      <button class="btn" type="submit" [disabled]="loading">
+        <span *ngIf="!loading">Crear cuenta</span>
+        <span *ngIf="loading">Creando cuenta…</span>
+      </button>
+
+      <!-- FOOTER -->
+      <div class="footer">
+        <p>¿Ya tenés cuenta?</p>
+        <a class="link" routerLink="/login">Iniciar sesión</a>
+
+        <p class="legal">© TechReturns · Plataforma segura</p>
+      </div>
+
+    </form>
+  </div>
+</div>

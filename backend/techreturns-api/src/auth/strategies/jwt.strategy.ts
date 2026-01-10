@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
@@ -18,7 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    // 🔥 OPCIÓN SEGURA: obtener usuario real desde DB
+    // 🔒 VALIDACIÓN REAL CONTRA DB (BEST PRACTICE)
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -28,6 +28,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       },
     });
 
-    return user; // 👈 request.user tendrá { id, email, role }
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    // 👇 Esto queda en req.user
+    return user;
   }
 }

@@ -1,7 +1,28 @@
-node_modules/
-dist/
+# ===== GLOBAL =====
 .env
 .env.*
-prisma/.env
-coverage/
 .DS_Store
+
+# ===== NODE =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== DIST / BUILD =====
+dist/
+build/
+
+# ===== ANGULAR =====
+.angular/
+.cache/
+
+# ===== NEST =====
+coverage/
+
+# ===== DOCKER =====
+*.log
+
+# ===== IDE =====
+.vscode/
+.idea/

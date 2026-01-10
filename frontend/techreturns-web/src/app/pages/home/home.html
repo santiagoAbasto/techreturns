@@ -1,0 +1,47 @@
+<div class="container">
+  <div class="top">
+    <h2>Catálogo</h2>
+
+    <div class="search">
+      <input [formControl]="search" placeholder="Buscar productos (ej: iPhone)..." />
+    </div>
+  </div>
+
+  <div class="info">
+    <span *ngIf="!loading">Total: {{ meta.total }}</span>
+    <span *ngIf="loading">Cargando...</span>
+  </div>
+
+  <div class="grid" *ngIf="items.length; else empty">
+    <article class="card" *ngFor="let p of items">
+      <img [src]="img(p)" [alt]="p.title" />
+      <div class="body">
+        <h3>{{ p.title }}</h3>
+        <p class="desc">{{ p.description || 'Sin descripción' }}</p>
+
+        <div class="row">
+          <span class="price">{{ fmtPrice(p.price) }}</span>
+          <span class="stock" [class.out]="p.stock === 0">
+            Stock: {{ p.stock }}
+          </span>
+        </div>
+        <button class="btn" [disabled]="p.stock === 0" (click)="addToCart(p)">
+          Agregar al carrito
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <ng-template #empty>
+    <div class="empty">
+      <p *ngIf="!loading">No hay productos para mostrar.</p>
+      <p *ngIf="loading">Cargando catálogo…</p>
+    </div>
+  </ng-template>
+
+  <div class="pager" *ngIf="meta.pages > 1">
+    <button (click)="prevPage()" [disabled]="meta.page <= 1">Anterior</button>
+    <span>Página {{ meta.page }} de {{ meta.pages }}</span>
+    <button (click)="nextPage()" [disabled]="meta.page >= meta.pages">Siguiente</button>
+  </div>
+</div>
