@@ -1,0 +1,81 @@
+<div class="checkout-page">
+  <div class="checkout-container">
+
+    <h1>Checkout</h1>
+
+    <!-- =========================
+         ERROR
+    ========================== -->
+    <div class="alert error" *ngIf="error">
+      {{ error }}
+    </div>
+
+    <!-- =========================
+         USUARIO
+    ========================== -->
+    <section class="card" *ngIf="user$ | async as user">
+      <h3>Datos del cliente</h3>
+      <p>
+        <strong>Email:</strong>
+        {{ user.email }}
+      </p>
+    </section>
+
+    <!-- =========================
+         ITEMS
+    ========================== -->
+    <section class="card" *ngIf="items$ | async as items">
+
+      <h3>Resumen de productos</h3>
+
+      <!-- SIN ITEMS -->
+      <p class="empty" *ngIf="items.length === 0">
+        No hay productos en el carrito
+      </p>
+
+      <!-- CON ITEMS -->
+      <article class="item" *ngFor="let it of items">
+        <div class="left">
+          <span class="title">
+            {{ it.title }}
+          </span>
+          <span class="qty">
+            x{{ it.qty }}
+          </span>
+        </div>
+
+        <div class="right">
+          $ {{ it.qty * it.price }}
+        </div>
+      </article>
+    </section>
+
+    <!-- =========================
+         TOTAL
+    ========================== -->
+    <section class="card total" *ngIf="totals$ | async as t">
+      <div class="row">
+        <span>Productos</span>
+        <span>{{ t.itemsCount }}</span>
+      </div>
+
+      <div class="row">
+        <strong>Subtotal</strong>
+        <strong>$ {{ t.subtotal }}</strong>
+      </div>
+    </section>
+
+    <!-- =========================
+         ACCIÓN
+    ========================== -->
+    <button
+      class="btn-primary"
+      (click)="confirm()"
+      [disabled]="loading || (items$ | async)?.length === 0"
+    >
+      <span *ngIf="!loading">Confirmar orden</span>
+      <span *ngIf="loading">Procesando…</span>
+    </button>
+
+  </div>
+</div>

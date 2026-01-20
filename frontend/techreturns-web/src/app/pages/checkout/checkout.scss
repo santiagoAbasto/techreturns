@@ -1,0 +1,159 @@
+/* =========================
+   LAYOUT
+========================= */
+.checkout-page {
+  padding: 24px;
+  background: #f9fafb;
+  min-height: calc(100vh - 70px);
+}
+
+.checkout-container {
+  max-width: 720px;
+  margin: auto;
+}
+
+/* =========================
+   TITULOS
+========================= */
+h1 {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 18px;
+  color: #111827;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #111827;
+}
+
+/* =========================
+   CARDS
+========================= */
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+/* =========================
+   ALERTAS
+========================= */
+.alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.alert.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+/* =========================
+   ITEMS
+========================= */
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px dashed #e5e7eb;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .qty {
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .right {
+    font-weight: 700;
+    font-size: 14px;
+    color: #111827;
+  }
+}
+
+.empty {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* =========================
+   TOTAL
+========================= */
+.total {
+  font-size: 15px;
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  strong {
+    font-size: 16px;
+  }
+}
+
+/* =========================
+   BOTÓN
+========================= */
+.btn-primary {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: #111827;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+
+  &:hover {
+    background: #000000;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+  }
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 640px) {
+  .checkout-page {
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+}

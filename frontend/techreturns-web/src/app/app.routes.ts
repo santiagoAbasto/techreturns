@@ -59,6 +59,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'checkout',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/checkout/checkout').then(m => m.Checkout),
+  },
+
+  {
     path: 'register',
     loadComponent: () =>
       import('./pages/register/register').then(m => m.Register),

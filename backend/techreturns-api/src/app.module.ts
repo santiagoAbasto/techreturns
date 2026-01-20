@@ -1,29 +1,33 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
-import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './products/products.module';
+import { OrdersModule } from './orders/orders.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
-    // Variables de entorno (.env)
+    // ENV
     ConfigModule.forRoot({
       isGlobal: true,
     }),
 
-    // Prisma
+    // Core
     PrismaModule,
 
-    // Health check (/health)
+    // Infra
     HealthModule,
+    MailModule,
 
-    // Auth JWT + Roles
+    // Auth
     AuthModule,
 
-    // Products API (protegida por roles)
+    // Business
     ProductsModule,
+    OrdersModule, // 👈🔥 ESTA LÍNEA ES LA QUE FALTABA REALMENTE
   ],
 })
 export class AppModule {}
