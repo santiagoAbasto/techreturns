@@ -1,0 +1,33 @@
+<div class="overlay">
+  <div class="modal">
+    <header>
+      <h2>Agregar dirección</h2>
+      <button (click)="close.emit()">✕</button>
+    </header>
+
+    <section class="body">
+      <label>Buscar dirección (USA)</label>
+      <input #searchInput placeholder="Empieza a escribir..." />
+
+      <label>Nombre completo</label>
+      <input [(ngModel)]="address.fullName" />
+
+      <label>Teléfono</label>
+      <input [(ngModel)]="address.phone" />
+
+      <label>Dirección</label>
+      <input [(ngModel)]="address.street" />
+      <input placeholder="Depto, piso, etc." [(ngModel)]="address.extra" />
+
+      <div class="grid">
+        <input placeholder="Ciudad" [(ngModel)]="address.city" />
+        <input placeholder="Estado" [(ngModel)]="address.state" />
+        <input placeholder="ZIP" [(ngModel)]="address.zip" />
+      </div>
+    </section>
+
+    <footer>
+      <button class="primary" (click)="submit()">Usar esta dirección</button>
+    </footer>
+  </div>
+</div>

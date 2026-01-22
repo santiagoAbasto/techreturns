@@ -1,0 +1,90 @@
+.topbar {
+  margin-bottom: 12px;
+
+  a {
+    text-decoration: none;
+    font-weight: 600;
+    color: #111827;
+  }
+}
+
+.error {
+  color: #b91c1c;
+  margin-top: 10px;
+}
+
+.card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.muted {
+  color: #6b7280;
+  margin: 4px 0 0;
+}
+
+.statusBox select {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+
+  th,
+  td {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 10px 8px;
+    text-align: left;
+  }
+
+  th {
+    background: #f9fafb;
+  }
+}
+
+.totals {
+  margin-top: 16px;
+  max-width: 360px;
+  margin-left: auto;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+  }
+
+  .total {
+    font-size: 18px;
+    font-weight: 800;
+  }
+}
+
+.btn-primary {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: none;
+  background: #111827;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}

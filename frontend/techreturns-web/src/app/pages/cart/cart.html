@@ -1,80 +1,98 @@
-<div class="cart-page">
-  <div class="cart-container">
+<section class="cart-page">
+  <h1>🛒 Tu carrito</h1>
 
-    <h1>Carrito de compras</h1>
-
-    <!-- SIN ITEMS -->
-    <div class="empty" *ngIf="(items$ | async)?.length === 0">
-      <p>🛒 Tu carrito está vacío</p>
-      <a routerLink="/" class="btn">Volver al catálogo</a>
+  <ng-container *ngIf="cart$ | async as items">
+    <!-- ================= EMPTY ================= -->
+    <div *ngIf="!items.length" class="empty">
+      <p>Tu carrito está vacío</p>
+      <a routerLink="/">Volver al catálogo</a>
     </div>
 
-    <!-- CON ITEMS -->
-    <ng-container *ngIf="items$ | async as items">
-      <div class="grid" *ngIf="items.length > 0">
+    <!-- ================= CONTENT ================= -->
+    <div *ngIf="items.length" class="grid">
 
-        <!-- LISTA -->
-        <div class="items">
-          <article class="item" *ngFor="let it of items">
-            <img
-              [src]="it.imageUrl || 'https://dummyimage.com/120x120'"
-              [alt]="it.title"
-            />
+      <!-- ========== ITEMS LIST ========== -->
+      <div class="items">
+        <article class="item" *ngFor="let it of items">
+          <img [src]="img(it)" />
 
-            <div class="info">
-              <h3>{{ it.title }}</h3>
-              <p class="price">$ {{ it.price }}</p>
+          <div class="info">
+            <h3>{{ it.title }}</h3>
+            <p class="price">{{ fmt(it.price) }}</p>
 
-              <div class="qty">
-                <button (click)="dec(it.id)">−</button>
-
-                <input
-                  type="number"
-                  min="1"
-                  [max]="it.stock"
-                  [value]="it.qty"
-                  (change)="setQty(it.id, $any($event.target).value)"
-                />
-
-                <button (click)="inc(it.id)">+</button>
-              </div>
-
-              <button class="remove" (click)="remove(it.id)">
-                Quitar
-              </button>
+            <div class="qty">
+              <button (click)="dec(it.productId, it.quantity)">−</button>
+              <span>{{ it.quantity }}</span>
+              <button (click)="inc(it.productId, it.quantity)">+</button>
             </div>
+          </div>
 
-            <div class="total">
-              $ {{ it.qty * it.price }}
-            </div>
-          </article>
+          <div class="line-total">
+            <span>{{ fmt(lineTotal(it)) }}</span>
+            <button class="remove" (click)="remove(it.productId)">✕</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- ========== SUMMARY (AMAZON STYLE) ========== -->
+      <aside class="summary">
+        <h2>Resumen del pedido</h2>
+
+        <div class="row">
+          <span>Productos ({{ itemsCount }}):</span>
+          <span>{{ fmt(subtotal) }}</span>
         </div>
 
-        <!-- RESUMEN -->
-        <aside class="summary" *ngIf="totals$ | async as t">
-          <h3>Resumen</h3>
+        <div class="row">
+          <span>Envío y manejo:</span>
+          <span>
+            {{ shipping === 0 ? 'Included' : fmt(shipping) }}
+          </span>
+        </div>
 
-          <div class="row">
-            <span>Productos</span>
-            <span>{{ t.itemsCount }}</span>
-          </div>
+        <!-- FREE SHIPPING BADGE -->
+        <div class="free-shipping" *ngIf="subtotal >= 200">
+          ✔ Envío gratis por compras mayores a $200
+        </div>
 
-          <div class="row total">
-            <span>Subtotal</span>
-            <span>$ {{ t.subtotal }}</span>
-          </div>
+        <!-- TAX NOTICE -->
+        <div class="row tax-hint">
+          <span>Impuestos:</span>
+          <span class="muted">Calculados al finalizar la compra</span>
+        </div>
 
-          <button routerLink="/checkout" class="btn-primary">
-            Proceder al checkout
-          </button>
+        <hr />
 
-          <button class="btn-clear" (click)="clear()">
-            Vaciar carrito
-          </button>
-        </aside>
+        <div class="row total">
+          <strong>Total estimado:</strong>
+          <strong>{{ fmt(estimatedTotal) }}</strong>
+        </div>
 
-      </div>
-    </ng-container>
+        <!-- Address -->
+        <button class="address-btn" (click)="showAddressModal = true">
+          {{ address ? 'Cambiar dirección' : 'Agregar dirección' }}
+        </button>
 
-  </div>
-</div>
+        <!-- Checkout -->
+        <button
+          class="checkout"
+          [disabled]="!address"
+          (click)="goCheckout()"
+        >
+          Entregar a esta dirección
+        </button>
+
+        <p class="hint">
+          El total final (incluyendo impuestos) se calculará al confirmar el pago.
+        </p>
+      </aside>
+    </div>
+  </ng-container>
+
+  <!-- ========== ADDRESS MODAL ========== -->
+  <app-address-modal
+    *ngIf="showAddressModal"
+    (close)="showAddressModal = false"
+    (save)="onAddressSaved($event)"
+  />
+</section>

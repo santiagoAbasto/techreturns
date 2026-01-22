@@ -1,39 +1,60 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
-import { ProductFilterDto } from './dto/product-filter.dto';
+import { Prisma } from '@prisma/client';
+
+type FindAllParams = {
+  q?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  page: number;
+  limit: number;
+};
 
 @Injectable()
 export class ProductsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  // 🟢 CATÁLOGO AMAZON-LIKE (PÚBLICO)
-  async findAll(filters: ProductFilterDto) {
-    const { q, minPrice, maxPrice, page, limit } = filters;
+  /* =====================================================
+   * CATÁLOGO PÚBLICO (Amazon-like)
+   * ===================================================== */
+  async findAll(params: FindAllParams) {
+    const { q, minPrice, maxPrice, page, limit } = params;
 
-    const where: any = {};
-
-    // 🔍 Búsqueda por texto
-    if (q) {
-      where.OR = [
-        { title: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
-      ];
-    }
-
-    // 💰 Filtro por precio
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      where.price = {};
-      if (minPrice !== undefined) where.price.gte = minPrice;
-      if (maxPrice !== undefined) where.price.lte = maxPrice;
-    }
+    const where: Prisma.ProductWhereInput = {
+      isActive: true,
+      ...(q && {
+        OR: [
+          { title: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+          { sku: { contains: q, mode: 'insensitive' } },
+        ],
+      }),
+      ...(minPrice || maxPrice
+        ? {
+            price: {
+              ...(minPrice && { gte: new Prisma.Decimal(minPrice) }),
+              ...(maxPrice && { lte: new Prisma.Decimal(maxPrice) }),
+            },
+          }
+        : {}),
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
+        orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          description: true, // ✅ CLAVE PARA PASO 1
+          price: true,
+          stock: true,
+          sku: true,
+          imageUrl: true,
+        },
       }),
       this.prisma.product.count({ where }),
     ]);
@@ -44,15 +65,25 @@ export class ProductsService {
         page,
         limit,
         total,
-        pages: Math.ceil(total / limit),
+        totalPages: Math.ceil(total / limit),
       },
     };
   }
 
-  // 🔐 SOLO ADMIN
-  create(dto: CreateProductDto) {
+  /* =====================================================
+   * CREAR PRODUCTO (SOLO ADMIN)
+   * ===================================================== */
+  async create(dto: CreateProductDto) {
     return this.prisma.product.create({
-      data: dto,
+      data: {
+        title: dto.title,
+        description: dto.description,
+        price: new Prisma.Decimal(dto.price),
+        stock: dto.stock,
+        sku: dto.sku,
+        imageUrl: dto.imageUrl,
+        isActive: true,
+      },
     });
   }
 }

@@ -1,136 +1,129 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of, tap, catchError } from 'rxjs';
+import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { AuthUser } from '../models/user.model';
 
-/* =========================
-   TIPOS
-========================= */
-interface LoginResponse {
-  access_token: string;
-  user: AuthUser;
-}
-
-interface RegisterPayload {
-  fullName: string;
-  email: string;
-  password: string;
-}
-
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly TOKEN_KEY = 'techreturns_token';
-  private readonly USER_KEY = 'techreturns_user';
-
+  private readonly TOKEN_KEY = 'access_token';
   private readonly apiUrl = environment.apiUrl;
 
-  /* =========================
-     ESTADO REACTIVO
-  ========================= */
+  // 🔑 null = no logueado | AuthUser = logueado
   private userSubject = new BehaviorSubject<AuthUser | null>(null);
   user$ = this.userSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  private hydrated = false; // 🔥 CLAVE
+
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    @Inject(PLATFORM_ID) private platformId: Object,
+  ) { }
+
+  private isBrowser(): boolean {
+    return isPlatformBrowser(this.platformId);
+  }
 
   /* =========================
-     AUTH API
+     STATE
   ========================= */
 
-  login(email: string, password: string): Observable<LoginResponse> {
+  get user(): AuthUser | null {
+    return this.userSubject.value;
+  }
+
+  get isHydrated(): boolean {
+    return this.hydrated;
+  }
+
+  isAuthenticated(): boolean {
+    if (!this.isBrowser()) return false;
+    return !!localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  /* =========================
+     LOGIN
+  ========================= */
+
+  login(email: string, password: string) {
     return this.http
-      .post<LoginResponse>(`${this.apiUrl}/auth/login`, { email, password })
+      .post<{ access_token: string; user: AuthUser }>(
+        `${this.apiUrl}/auth/login`,
+        { email, password },
+      )
       .pipe(
         tap((res) => {
-          this.setToken(res.access_token);
-          this.setUser(res.user);
+          if (!this.isBrowser()) return;
+          localStorage.setItem(this.TOKEN_KEY, res.access_token);
+          this.userSubject.next(res.user);
+          this.hydrated = true;
+        }),
+      );
+  }
+  /* =========================
+   REGISTER
+========================= */
+
+  register(payload: {
+    fullName: string;
+    email: string;
+    password: string;
+  }) {
+    return this.http
+      .post<{ access_token: string; user: AuthUser }>(
+        `${this.apiUrl}/auth/register`,
+        payload,
+      )
+      .pipe(
+        tap((res) => {
+          if (!this.isBrowser()) return;
+          localStorage.setItem(this.TOKEN_KEY, res.access_token);
+          this.userSubject.next(res.user);
+          this.hydrated = true;
         }),
       );
   }
 
-  register(payload: RegisterPayload): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>(`${this.apiUrl}/auth/register`, payload)
-      .pipe(
-        tap((res) => {
-          this.setToken(res.access_token);
-          this.setUser(res.user);
-        }),
-      );
-  }
 
-  me(): Observable<AuthUser> {
+
+  /* =========================
+     HYDRATE (CLAVE)
+  ========================= */
+
+  hydrate(): Observable<AuthUser | null> {
+    if (!this.isBrowser()) {
+      this.hydrated = true;
+      return of(null);
+    }
+
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    if (!token) {
+      this.userSubject.next(null);
+      this.hydrated = true;
+      return of(null);
+    }
+
     return this.http.get<AuthUser>(`${this.apiUrl}/auth/me`).pipe(
       tap((user) => {
-        this.setUser(user);
+        this.userSubject.next(user);
+        this.hydrated = true;
+      }),
+      catchError(() => {
+        this.logout();
+        this.hydrated = true;
+        return of(null);
       }),
     );
   }
 
-  /* =========================
-     TOKEN
-  ========================= */
-
-  setToken(token: string): void {
-    if (typeof window === 'undefined') return; // SSR-safe
-    localStorage.setItem(this.TOKEN_KEY, token);
-  }
-
-  getToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem(this.TOKEN_KEY);
-  }
-
-  hasToken(): boolean {
-    return !!this.getToken();
-  }
-
-  /* =========================
-     USER
-  ========================= */
-
-  setUser(user: AuthUser): void {
-    if (typeof window === 'undefined') return;
-    this.userSubject.next(user);
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-  }
-
-  getUser(): AuthUser | null {
-    return this.userSubject.value;
-  }
-
-  private loadUserFromStorage(): AuthUser | null {
-    if (typeof window === 'undefined') return null;
-
-    const raw = localStorage.getItem(this.USER_KEY);
-    if (!raw) return null;
-
-    try {
-      return JSON.parse(raw) as AuthUser;
-    } catch {
-      return null;
-    }
-  }
-
-  initFromStorage(): void {
-    if (typeof window === 'undefined') return;
-
-    const user = this.loadUserFromStorage();
-    if (user) {
-      this.userSubject.next(user);
-    }
-  }
-
-  /* =========================
-     LOGOUT
-  ========================= */
-
   logout(): void {
-    if (typeof window === 'undefined') return;
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+    if (this.isBrowser()) {
+      localStorage.removeItem(this.TOKEN_KEY);
+    }
     this.userSubject.next(null);
+    this.router.navigate(['/login']);
   }
 }

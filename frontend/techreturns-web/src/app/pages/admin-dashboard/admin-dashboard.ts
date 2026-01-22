@@ -1,31 +1,40 @@
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { Router } from '@angular/router';
+import {
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  takeUntil,
+} from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ProductsService } from '../../core/services/products.service';
-import { CartService } from '../../core/services/cart.service';
-import { ProductsResponse } from '../../core/models/product.model';
+import { CartService } from '../../core/cart/cart.service';
+import { ProductsResponse, Product } from '../../core/models/product.model';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './admin-dashboard.html',
-  styleUrl: './admin-dashboard.scss',
+  styleUrls: ['./admin-dashboard.scss'],
 })
 export class AdminDashboard implements OnInit, OnDestroy {
-  // ===== services =====
+  /* =========================
+     SERVICES
+  ========================== */
   private auth = inject(AuthService);
   private router = inject(Router);
   private productsService = inject(ProductsService);
   private cart = inject(CartService);
 
-  // ===== state =====
+  /* =========================
+     STATE
+  ========================== */
   user$ = this.auth.user$;
 
-  products: any[] = [];
+  products: Product[] = [];
   meta = {
     page: 1,
     limit: 12,
@@ -33,17 +42,19 @@ export class AdminDashboard implements OnInit, OnDestroy {
     pages: 0,
   };
 
-  // ===== search =====
+  /* =========================
+     SEARCH
+  ========================== */
   private search$ = new Subject<string>();
   private destroy$ = new Subject<void>();
   searchValue = '';
 
-  // ===== lifecycle =====
+  /* =========================
+     LIFECYCLE
+  ========================== */
   ngOnInit() {
-    // carga inicial
     this.loadProducts();
 
-    // búsqueda con debounce (Amazon-like)
     this.search$
       .pipe(
         debounceTime(400),
@@ -62,18 +73,24 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ===== auth =====
+  /* =========================
+     AUTH
+  ========================== */
   logout() {
     this.auth.logout();
     this.router.navigateByUrl('/login');
   }
 
-  // ===== search =====
+  /* =========================
+     SEARCH
+  ========================== */
   onSearch(value: string) {
     this.search$.next(value.trim());
   }
 
-  // ===== products =====
+  /* =========================
+     PRODUCTS
+  ========================== */
   loadProducts() {
     this.productsService
       .getProducts({
@@ -111,14 +128,20 @@ export class AdminDashboard implements OnInit, OnDestroy {
     }
   }
 
-  // ===== CART (3.2.5 REAL) =====
-  addToCart(p: any) {
-    this.cart.add({
-      id: p.id,
-      title: p.title,
-      price: Number(p.price),
-      stock: Number(p.stock),
-      imageUrl: p.imageUrl,
-    });
+  /* =========================
+     🛒 CART — ALINEADO
+  ========================== */
+  addToCart(p: Product) {
+    try {
+      this.cart.add({
+        productId: p.id, // ✅ CLAVE
+        title: p.title,
+        price: Number(p.price),
+        stock: Number(p.stock),
+        imageUrl: p.imageUrl,
+      });
+    } catch (e: any) {
+      alert(e?.message || 'No se pudo agregar al carrito');
+    }
   }
 }

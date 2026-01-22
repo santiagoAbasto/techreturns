@@ -4,45 +4,46 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, map } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
-import { CartService } from '../../core/services/cart.service';
+import { CartService } from '../../core/cart/cart.service';
 import { AuthUser } from '../../core/models/user.model';
+
 
 @Component({
   selector: 'app-header',
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-  <header class="header">
-    <div class="left">
-      <a routerLink="/" class="logo">Tech Returns</a>
-    </div>
+    <header class="header">
+      <div class="left">
+        <a routerLink="/" class="logo">Tech Returns</a>
+      </div>
 
-    <div class="right">
-      <!-- 🛒 CARRITO -->
-      <a
-        *ngIf="user$ | async"
-        routerLink="/cart"
-        class="cart"
-      >
-        🛒
-        <span class="badge" *ngIf="itemsCount$ | async as c">
-          {{ c }}
-        </span>
-      </a>
+      <div class="right">
+        <!-- 🛒 CARRITO -->
+        <a
+          *ngIf="user$ | async"
+          routerLink="/cart"
+          class="cart"
+        >
+          🛒
+          <span class="badge" *ngIf="itemsCount$ | async as c">
+            {{ c }}
+          </span>
+        </a>
 
-      <!-- USUARIO -->
-      <ng-container *ngIf="user$ | async as user; else guest">
-        <span class="welcome">Hola, {{ user.email }}</span>
-        <a routerLink="/account" class="link">Mi cuenta</a>
-        <button class="link danger" (click)="logout()">Salir</button>
-      </ng-container>
+        <!-- USUARIO LOGUEADO -->
+        <ng-container *ngIf="user$ | async as user; else guest">
+          <span class="welcome">Hola, {{ user.email }}</span>
+          <a routerLink="/account" class="link">Mi cuenta</a>
+          <button class="link danger" (click)="logout()">Salir</button>
+        </ng-container>
 
-      <!-- VISITANTE -->
-      <ng-template #guest>
-        <a routerLink="/login" class="btn">Iniciar sesión</a>
-      </ng-template>
-    </div>
-  </header>
+        <!-- VISITANTE -->
+        <ng-template #guest>
+          <a routerLink="/login" class="btn">Iniciar sesión</a>
+        </ng-template>
+      </div>
+    </header>
   `,
   styles: [`
     .header {
@@ -131,12 +132,12 @@ export class HeaderComponent {
   private cart = inject(CartService);
   private router = inject(Router);
 
-  // usuario logueado
+  /** Usuario logueado */
   user$: Observable<AuthUser | null> = this.auth.user$;
 
-  // 🔢 cantidad total reactiva
-  itemsCount$ = this.cart.items$.pipe(
-    map(items => items.reduce((acc, it) => acc + it.qty, 0))
+  /** 🔢 Cantidad total de productos en el carrito (REACTIVO) */
+  itemsCount$ = this.cart.cart$.pipe(
+    map(items => items.reduce((acc, it) => acc + it.quantity, 0))
   );
 
   logout() {

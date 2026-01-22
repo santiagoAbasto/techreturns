@@ -14,7 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [
-    ConfigModule,
+    ConfigModule,  
     PassportModule,
     PrismaModule,
     MailModule,
@@ -38,6 +38,10 @@ import { PrismaModule } from '../prisma/prisma.module';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
+  exports: [
+    AuthService,
+    JwtModule,      // 👈 CLAVE para otros módulos
+    PassportModule // 👈 CLAVE para guards
+  ],
 })
 export class AuthModule {}

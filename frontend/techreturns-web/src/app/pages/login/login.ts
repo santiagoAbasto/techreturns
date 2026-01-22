@@ -65,7 +65,7 @@ export class Login implements OnInit {
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (res) => {
-          // 🎯 Redirección con returnUrl (Amazon-like)
+          // 🎯 Amazon-like redirect
           const returnUrl =
             this.route.snapshot.queryParamMap.get('returnUrl');
 
@@ -74,7 +74,7 @@ export class Login implements OnInit {
             return;
           }
 
-          // 🔁 Redirección por rol
+          // 🔁 Fallback por rol
           if (res.user.role === 'ADMIN') {
             this.router.navigateByUrl('/admin');
           } else {

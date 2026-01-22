@@ -7,12 +7,17 @@ import {
   AbstractControl,
   ValidationErrors,
 } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 
-function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
+/* =========================
+   VALIDADOR PASSWORD
+========================= */
+function passwordMatchValidator(
+  group: AbstractControl,
+): ValidationErrors | null {
   const pass = group.get('password')?.value;
   const confirm = group.get('confirmPassword')?.value;
   if (!pass || !confirm) return null;
@@ -30,12 +35,14 @@ export class Register {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
 
   loading = false;
   errorMsg = '';
   successMsg = '';
 
+  /* =========================
+     FORM
+  ========================= */
   form = this.fb.group(
     {
       fullName: ['', [Validators.required, Validators.minLength(3)]],
@@ -45,7 +52,7 @@ export class Register {
         [
           Validators.required,
           Validators.minLength(8),
-          Validators.pattern(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+/), // min 1 lower, 1 upper, 1 number
+          Validators.pattern(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+/),
         ],
       ],
       confirmPassword: ['', [Validators.required]],
@@ -53,6 +60,9 @@ export class Register {
     { validators: passwordMatchValidator },
   );
 
+  /* =========================
+     SUBMIT
+  ========================= */
   submit() {
     this.errorMsg = '';
     this.successMsg = '';
@@ -73,24 +83,25 @@ export class Register {
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: () => {
-          // ✅ el backend devuelve access_token + user, y AuthService ya guarda todo
-          const returnUrl =
-            this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
-
-          this.router.navigateByUrl(returnUrl);
+          // ✅ REGISTRO OK → IR DIRECTO AL CATÁLOGO
+          this.router.navigateByUrl('/');
         },
-        error: (err) => {
+        error: (err: any) => {
           const msg =
             err?.error?.message ||
             err?.message ||
             'No se pudo crear la cuenta. Intenta de nuevo.';
 
-          this.errorMsg = Array.isArray(msg) ? msg.join(', ') : String(msg);
+          this.errorMsg = Array.isArray(msg)
+            ? msg.join(', ')
+            : String(msg);
         },
       });
   }
 
-  // helpers para template
+  /* =========================
+     HELPERS TEMPLATE
+  ========================= */
   get f() {
     return this.form.controls;
   }

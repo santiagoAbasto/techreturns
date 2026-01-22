@@ -1,24 +1,32 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { adminGuard } from './core/guards/role.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   /* =========================
      PUBLIC / CATÁLOGO
-     ========================= */
+  ========================= */
   {
     path: '',
     loadComponent: () =>
-      import('./pages/home/home').then(m => m.Home),
+      import('./pages/home/home')
+        .then(m => m.Home),
   },
 
   /* =========================
      AUTH
-     ========================= */
+  ========================= */
   {
     path: 'login',
     loadComponent: () =>
-      import('./pages/login/login').then(m => m.Login),
+      import('./pages/login/login')
+        .then(m => m.Login),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./pages/register/register')
+        .then(m => m.Register),
   },
   {
     path: 'forgot-password',
@@ -34,8 +42,46 @@ export const routes: Routes = [
   },
 
   /* =========================
+     CART (PÚBLICO)
+  ========================= */
+  {
+    path: 'cart',
+    loadComponent: () =>
+      import('./pages/cart/cart')
+        .then(m => m.CartPage),
+  },
+
+  /* =========================
+     CHECKOUT (MIXTO)
+     👉 success / error SON PÚBLICOS
+  ========================= */
+
+  // ✅ Stripe redirect — NO auth
+  {
+    path: 'checkout/success',
+    loadComponent: () =>
+      import('./pages/checkout-success/checkout-success')
+        .then(m => m.CheckoutSuccessPage),
+  },
+  {
+    path: 'checkout/error',
+    loadComponent: () =>
+      import('./pages/checkout-error/checkout-error')
+        .then(m => m.CheckoutErrorPage),
+  },
+
+  // 🔒 Checkout real — requiere login
+  {
+    path: 'checkout',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/checkout/checkout')
+        .then(m => m.Checkout),
+  },
+
+  /* =========================
      USER (PROTEGIDO)
-     ========================= */
+  ========================= */
   {
     path: 'dashboard',
     canActivate: [authGuard],
@@ -51,41 +97,52 @@ export const routes: Routes = [
         .then(m => m.Account),
   },
 
+  /* =========================
+     ORDERS (USER)
+  ========================= */
   {
-    path: 'cart',
+    path: 'orders',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./pages/cart/cart').then(m => m.Cart),
+      import('./pages/orders/orders.component')
+        .then(m => m.OrdersComponent),
   },
-
   {
-    path: 'checkout',
+    path: 'orders/:id',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./pages/checkout/checkout').then(m => m.Checkout),
+      import('./pages/orders/order-detail.component')
+        .then(m => m.OrderDetailComponent),
   },
-
-  {
-    path: 'register',
-    loadComponent: () =>
-      import('./pages/register/register').then(m => m.Register),
-  },
-
 
   /* =========================
      ADMIN (PROTEGIDO + ROLE)
-     ========================= */
+  ========================= */
   {
     path: 'admin',
-    canActivate: [authGuard, adminGuard],
+    canActivate: [authGuard, roleGuard(['ADMIN'])],
     loadComponent: () =>
       import('./pages/admin-dashboard/admin-dashboard')
         .then(m => m.AdminDashboard),
   },
+  {
+    path: 'admin/orders',
+    canActivate: [authGuard, roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./pages/admin-orders/admin-orders')
+        .then(m => m.AdminOrders),
+  },
+  {
+    path: 'admin/orders/:id',
+    canActivate: [authGuard, roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./pages/admin-order-detail/admin-order-detail')
+        .then(m => m.AdminOrderDetail),
+  },
 
   /* =========================
      ERRORS
-     ========================= */
+  ========================= */
   {
     path: 'forbidden',
     loadComponent: () =>
@@ -94,8 +151,8 @@ export const routes: Routes = [
   },
 
   /* =========================
-     FALLBACKS
-     ========================= */
+     FALLBACK
+  ========================= */
   {
     path: '**',
     redirectTo: '',

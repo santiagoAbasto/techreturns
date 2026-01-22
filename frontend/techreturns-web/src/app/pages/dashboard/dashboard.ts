@@ -5,7 +5,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ProductsService } from '../../core/services/products.service';
-import { CartService } from '../../core/services/cart.service';
+import { CartService } from '../../core/cart/cart.service';
 import { ProductsResponse, Product } from '../../core/models/product.model';
 
 @Component({
@@ -108,10 +108,10 @@ export class Dashboard implements OnInit {
     }
   }
 
-  // ===== cart =====
+  // ===== 🛒 cart =====
   addToCart(p: Product) {
     this.cart.add({
-      id: p.id,
+      productId: p.id,   // ✅ CORRECTO
       title: p.title,
       price: Number(p.price),
       stock: Number(p.stock),

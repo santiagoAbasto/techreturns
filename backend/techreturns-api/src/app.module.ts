@@ -7,6 +7,12 @@ import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
 import { MailModule } from './mail/mail.module';
+import { PaymentsModule } from './payments/payments.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
+
+
+
+
 
 @Module({
   imports: [
@@ -27,7 +33,11 @@ import { MailModule } from './mail/mail.module';
 
     // Business
     ProductsModule,
-    OrdersModule, // 👈🔥 ESTA LÍNEA ES LA QUE FALTABA REALMENTE
+    OrdersModule,
+    PaymentsModule,
+    WebhooksModule,
+
+    // 👈🔥 ESTA LÍNEA ES LA QUE FALTABA REALMENTE
   ],
 })
-export class AppModule {}
+export class AppModule { }

@@ -13,21 +13,23 @@ import { RegisterDto } from './dto/register.dto';
 @Injectable()
 export class AuthService {
   constructor(
-    private prisma: PrismaService,
-    private jwt: JwtService,
-    private mail: MailService, // Inyectado correctamente aquí
-  ) { }
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+    private readonly mail: MailService,
+  ) {}
 
-  /* =========================
-     LOGIN
-  ========================= */
+  /* =====================================================
+   * 🔐 LOGIN
+   * ===================================================== */
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
     if (!user || !user.isActive) {
-      throw new UnauthorizedException('Credenciales inválidas o cuenta inactiva');
+      throw new UnauthorizedException(
+        'Credenciales inválidas o cuenta inactiva',
+      );
     }
 
     const ok = await bcrypt.compare(password, user.password);
@@ -41,10 +43,10 @@ export class AuthService {
       role: user.role,
     };
 
-    const token = await this.jwt.signAsync(payload);
+    const accessToken = await this.jwt.signAsync(payload);
 
     return {
-      access_token: token,
+      accessToken,
       user: {
         id: user.id,
         email: user.email,
@@ -54,9 +56,10 @@ export class AuthService {
     };
   }
 
-  /* =========================
-     REGISTER (Flujo tipo Amazon)
-  ========================= */
+  /* =====================================================
+   * 🆕 REGISTER
+   * (NO login automático, correcto)
+   * ===================================================== */
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
 
@@ -86,23 +89,12 @@ export class AuthService {
       },
     });
 
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    };
-
-    const token = await this.jwt.signAsync(payload);
-
-    return {
-      access_token: token,
-      user,
-    };
+    return { user };
   }
 
-  /* =========================
-     ME (Obtener perfil actual)
-  ========================= */
+  /* =====================================================
+   * 👤 ME
+   * ===================================================== */
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -114,21 +106,26 @@ export class AuthService {
       },
     });
 
-    if (!user) throw new UnauthorizedException();
+    if (!user) {
+      throw new UnauthorizedException('Usuario no válido');
+    }
+
     return user;
   }
 
-  /* =========================
-     FORGOT PASSWORD
-  ========================= */
+  /* =====================================================
+   * 🔁 FORGOT PASSWORD
+   * ===================================================== */
   async forgotPassword(email: string) {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    // 🔐 Respuesta genérica SIEMPRE
+    // 🔐 Anti-enumeración
     if (!user) {
-      return { message: 'If the email exists, a reset link was sent.' };
+      return {
+        message: 'If the email exists, a reset link was sent.',
+      };
     }
 
     const rawToken = crypto.randomBytes(32).toString('hex');
@@ -146,51 +143,50 @@ export class AuthService {
 
     await this.mail.sendResetPasswordEmail(user.email, resetLink);
 
-    return { message: 'If the email exists, a reset link was sent.' };
+    return {
+      message: 'If the email exists, a reset link was sent.',
+    };
   }
 
-  /* =========================
-     RESET PASSWORD
-  ========================= */
+  /* =====================================================
+   * 🔑 RESET PASSWORD
+   * ===================================================== */
   async resetPassword(token: string, newPassword: string) {
     if (!token || !newPassword) {
-      throw new UnauthorizedException('Token o contraseña no proporcionados');
+      throw new UnauthorizedException(
+        'Token o contraseña no proporcionados',
+      );
     }
 
-    // Buscamos tokens no usados y no expirados
-    const tokens = await this.prisma.passwordResetToken.findMany({
+    const records = await this.prisma.passwordResetToken.findMany({
       where: {
         usedAt: null,
         expiresAt: { gt: new Date() },
       },
     });
 
-    let validTokenRecord = null;
+    let validToken = null;
 
-    // Comparar el token raw con los hashes de la DB
-    for (const record of tokens) {
-      const isMatch = await bcrypt.compare(token, record.tokenHash);
-      if (isMatch) {
-        validTokenRecord = record;
+    for (const record of records) {
+      if (await bcrypt.compare(token, record.tokenHash)) {
+        validToken = record;
         break;
       }
     }
 
-    if (!validTokenRecord) {
+    if (!validToken) {
       throw new UnauthorizedException('Token inválido o expirado');
     }
 
-    // Hashear nueva contraseña
     const newHash = await bcrypt.hash(newPassword, 10);
 
-    // Actualizar usuario y marcar token como usado en una transacción (opcional pero recomendado)
     await this.prisma.$transaction([
       this.prisma.user.update({
-        where: { id: validTokenRecord.userId },
+        where: { id: validToken.userId },
         data: { password: newHash },
       }),
       this.prisma.passwordResetToken.update({
-        where: { id: validTokenRecord.id },
+        where: { id: validToken.id },
         data: { usedAt: new Date() },
       }),
     ]);

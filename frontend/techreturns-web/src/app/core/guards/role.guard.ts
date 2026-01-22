@@ -2,17 +2,30 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export const adminGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
+export const roleGuard =
+  (allowedRoles: string[]): CanActivateFn =>
+  (_route, state) => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
 
-  const user = auth.getUser();
+    // ⏳ esperar hydrate
+    if (!auth.isHydrated) {
+      return true;
+    }
 
-  // Si no hay usuario o no es ADMIN → fuera
-  if (!user || user.role !== 'ADMIN') {
-    router.navigateByUrl('/dashboard'); // fallback user
-    return false;
-  }
+    // ❌ no autenticado
+    if (!auth.user) {
+      router.navigate(['/login'], {
+        queryParams: { returnUrl: state.url },
+      });
+      return false;
+    }
 
-  return true;
-};
+    // ❌ rol incorrecto
+    if (!allowedRoles.includes(auth.user.role)) {
+      router.navigate(['/forbidden']);
+      return false;
+    }
+
+    return true;
+  };

@@ -3,78 +3,73 @@
 
     <h1>Checkout</h1>
 
-    <!-- =========================
-         ERROR
-    ========================== -->
+    <!-- ALERTA -->
     <div class="alert error" *ngIf="error">
       {{ error }}
     </div>
 
-    <!-- =========================
-         USUARIO
-    ========================== -->
+    <!-- CLIENTE -->
     <section class="card" *ngIf="user$ | async as user">
-      <h3>Datos del cliente</h3>
-      <p>
-        <strong>Email:</strong>
-        {{ user.email }}
-      </p>
+      <h3>Customer</h3>
+      <p><strong>Email:</strong> {{ user.email }}</p>
     </section>
 
-    <!-- =========================
-         ITEMS
-    ========================== -->
-    <section class="card" *ngIf="items$ | async as items">
+    <!-- DIRECCIÓN -->
+    <section class="card" *ngIf="address">
+      <h3>Shipping address</h3>
+      <p><strong>{{ address.fullName }}</strong></p>
+      <p>{{ address.street }} {{ address.extra }}</p>
+      <p>{{ address.city }}, {{ address.state }} {{ address.zip }}</p>
+      <p>{{ address.country }}</p>
+      <p><strong>Phone:</strong> {{ address.phone }}</p>
+    </section>
 
-      <h3>Resumen de productos</h3>
+    <!-- ITEMS -->
+    <section class="card" *ngIf="cart$ | async as items">
+      <h3>Order summary</h3>
 
-      <!-- SIN ITEMS -->
-      <p class="empty" *ngIf="items.length === 0">
-        No hay productos en el carrito
-      </p>
-
-      <!-- CON ITEMS -->
       <article class="item" *ngFor="let it of items">
         <div class="left">
-          <span class="title">
-            {{ it.title }}
-          </span>
-          <span class="qty">
-            x{{ it.qty }}
-          </span>
+          <span class="title">{{ it.title }}</span>
+          <span class="qty">Qty: {{ it.quantity }}</span>
         </div>
-
         <div class="right">
-          $ {{ it.qty * it.price }}
+          $ {{ (it.price * it.quantity).toFixed(2) }}
         </div>
       </article>
     </section>
 
-    <!-- =========================
-         TOTAL
-    ========================== -->
-    <section class="card total" *ngIf="totals$ | async as t">
+    <!-- TOTALES -->
+    <section class="card total">
       <div class="row">
-        <span>Productos</span>
-        <span>{{ t.itemsCount }}</span>
+        <span>Subtotal</span>
+        <strong>$ {{ subtotal.toFixed(2) }}</strong>
       </div>
 
       <div class="row">
-        <strong>Subtotal</strong>
-        <strong>$ {{ t.subtotal }}</strong>
+        <span>Shipping</span>
+        <strong>
+          {{ shipping === 0 ? 'Included' : ('$ ' + shipping.toFixed(2)) }}
+        </strong>
       </div>
+
+      <div class="row total-row">
+        <strong>Total (estimated)</strong>
+        <strong>$ {{ estimatedTotal.toFixed(2) }}</strong>
+      </div>
+
+      <p class="muted">
+        Taxes and final total will be calculated securely by Stripe before payment.
+      </p>
     </section>
 
-    <!-- =========================
-         ACCIÓN
-    ========================== -->
+    <!-- CONFIRM -->
     <button
       class="btn-primary"
       (click)="confirm()"
-      [disabled]="loading || (items$ | async)?.length === 0"
+      [disabled]="loading"
     >
-      <span *ngIf="!loading">Confirmar orden</span>
-      <span *ngIf="loading">Procesando…</span>
+      {{ loading ? 'Redirecting to payment…' : 'Proceed to payment' }}
     </button>
 
   </div>

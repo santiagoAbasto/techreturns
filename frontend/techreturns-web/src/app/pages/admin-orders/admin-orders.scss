@@ -1,0 +1,38 @@
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.orders-table th,
+.orders-table td {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 10px 8px;
+  text-align: left;
+}
+
+.orders-table th {
+  background: #f9fafb;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.orders-table td a {
+  text-decoration: none;
+  font-weight: 700;
+  color: #111827;
+}
+
+.orders-table td a:hover {
+  text-decoration: underline;
+}
+
+select {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.error {
+  color: #b91c1c;
+  margin-top: 10px;
+}

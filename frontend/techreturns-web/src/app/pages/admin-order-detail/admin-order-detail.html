@@ -1,0 +1,102 @@
+<div class="topbar">
+  <a routerLink="/admin/orders">← Volver a Órdenes</a>
+</div>
+
+<!-- ================= LOADING ================= -->
+<div *ngIf="loading">Cargando detalle...</div>
+
+<!-- ================= ERROR ================= -->
+<div *ngIf="error" class="error">
+  {{ error }}
+</div>
+
+<!-- ================= ORDEN ================= -->
+<div *ngIf="order as o" class="card">
+
+  <!-- ===== HEADER ===== -->
+  <div class="header">
+    <div>
+      <h2>🧾 Orden {{ o.orderNumber }}</h2>
+      <p class="muted">
+        Fecha: {{ o.createdAt | date:'medium' }}
+      </p>
+    </div>
+
+    <div class="statusBox">
+      <label class="muted">Estado</label>
+      <select
+        [value]="o.status"
+        (change)="changeStatus($any($event.target).value)"
+      >
+        <option value="PENDING">PENDING</option>
+        <option value="PAID">PAID</option>
+        <option value="SHIPPED">SHIPPED</option>
+        <option value="CANCELLED">CANCELLED</option>
+        <option value="REFUNDED">REFUNDED</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ===== ITEMS ===== -->
+  <h3>Items</h3>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Cant.</th>
+        <th>Precio unit.</th>
+        <th>Subtotal</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let it of o.items">
+        <td>{{ it.title }}</td>
+        <td>{{ it.quantity }}</td>
+
+        <td>
+          {{ (it.subtotal / it.quantity) | currency:o.currency }}
+        </td>
+
+        <td>
+          {{ it.subtotal | currency:o.currency }}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===== TOTALES ===== -->
+  <div class="totals">
+    <div class="row">
+      <span>Subtotal</span>
+      <strong>{{ o.subtotal | currency:o.currency }}</strong>
+    </div>
+
+    <div class="row">
+      <span>Impuestos</span>
+      <strong>{{ o.tax | currency:o.currency }}</strong>
+    </div>
+
+    <div class="row">
+      <span>Envío / manejo</span>
+      <strong>{{ shippingAmount | currency:o.currency }}</strong>
+    </div>
+
+    <div class="row total">
+      <span>Total</span>
+      <strong>{{ o.total | currency:o.currency }}</strong>
+    </div>
+  </div>
+
+  <!-- ===== INVOICE ===== -->
+  <button
+    *ngIf="o.status === 'PAID'"
+    class="btn-primary"
+    (click)="downloadInvoice()"
+  >
+    📄 Descargar invoice
+  </button>
+
+</div>
+

@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -16,34 +17,55 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  // 🔐 LOGIN
+  /* =====================================================
+   * 🔐 LOGIN (JWT – BEARER TOKEN)
+   * ===================================================== */
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.email, dto.password);
+  async login(@Body() dto: LoginDto) {
+    const result = await this.authService.login(
+      dto.email,
+      dto.password,
+    );
+
+    return {
+      access_token: result.accessToken,
+      user: result.user,
+    };
   }
 
-  // 🆕 REGISTER
+  /* =====================================================
+   * 🆕 REGISTER
+   * ===================================================== */
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
-  // 👤 ME
+  /* =====================================================
+   * 👤 ME
+   * ===================================================== */
   @UseGuards(JwtAuthGuard)
   @Get('me')
   me(@Req() req: any) {
     return this.authService.me(req.user.id);
   }
 
-  // 🔁 FORGOT PASSWORD
+  /* =====================================================
+   * 🔁 FORGOT PASSWORD
+   * ===================================================== */
   @Post('forgot-password')
   forgotPassword(@Body('email') email: string) {
     return this.authService.forgotPassword(email);
   }
 
-  // 🔑 RESET PASSWORD (✅ CORRECTO)
+  /* =====================================================
+   * 🔑 RESET PASSWORD
+   * ===================================================== */
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetPassword(dto.token, dto.newPassword);
+    return this.authService.resetPassword(
+      dto.token,
+      dto.newPassword,
+    );
   }
 }
