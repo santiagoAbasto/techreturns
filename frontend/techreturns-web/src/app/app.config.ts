@@ -7,13 +7,9 @@ import {
 import { provideRouter } from '@angular/router';
 import {
   provideHttpClient,
+  withFetch,
   withInterceptors,
 } from '@angular/common/http';
-
-import {
-  provideClientHydration,
-  withEventReplay,
-} from '@angular/platform-browser';
 
 import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
@@ -23,23 +19,14 @@ import { authInitializer } from './core/services/auth.initializer';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    /* =========================
-       GLOBAL
-       ========================= */
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideClientHydration(withEventReplay()),
 
-    /* =========================
-       HTTP + JWT
-       ========================= */
     provideHttpClient(
+      withFetch(),
       withInterceptors([jwtInterceptor]),
     ),
 
-    /* =========================
-       🔥 AUTH INITIALIZER (CLAVE)
-       ========================= */
     {
       provide: APP_INITIALIZER,
       useFactory: authInitializer,

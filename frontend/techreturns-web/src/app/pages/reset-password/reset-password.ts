@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-reset-password',
@@ -26,12 +27,13 @@ export class ResetPassword {
   loading = false;
   success = false;
   error = '';
+  email = this.route.snapshot.queryParamMap.get('email');
 
   token = this.route.snapshot.queryParamMap.get('token');
 
-  // ✅ FormGroup correcto
   form = this.fb.group(
     {
+      token: [this.token ?? '', [Validators.required, Validators.minLength(6)]],
       password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
     },
@@ -43,24 +45,25 @@ export class ResetPassword {
   submit() {
     this.error = '';
 
-    if (!this.token) {
-      this.error = 'Token inválido o inexistente';
-      return;
-    }
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
+    const token = this.form.get('token')!.value?.trim();
     const password = this.form.get('password')!.value;
+
+    if (!token) {
+      this.error = 'Codigo o token invalido';
+      return;
+    }
 
     this.loading = true;
 
     this.http
-      .post('http://localhost:3000/auth/reset-password', {
-        token: this.token,
-        newPassword: password, // ✅ NUNCA undefined
+      .post(`${environment.apiUrl}/auth/reset-password`, {
+        token,
+        newPassword: password,
       })
       .subscribe({
         next: () => {

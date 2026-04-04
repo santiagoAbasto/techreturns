@@ -1,0 +1,76 @@
+<section class="page">
+  <div *ngIf="loading" class="state-card">Loading product details...</div>
+
+  <div *ngIf="error" class="state-card error">{{ error }}</div>
+
+  <div *ngIf="product && !loading" class="layout">
+    <div class="gallery-card">
+      <div class="thumbs" *ngIf="product.images?.length">
+        <button
+          type="button"
+          class="thumb"
+          *ngFor="let img of product.images"
+          [class.active]="productImage(img.url) === selectedImage"
+          (click)="selectImage(img.url)"
+        >
+          <img [src]="productImage(img.url)" [alt]="product.title" />
+        </button>
+      </div>
+
+      <div class="main-image">
+        <img [src]="selectedImage" [alt]="product.title" />
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <a routerLink="/" class="crumb">Back to catalog</a>
+      <h1>{{ product.title }}</h1>
+      <div class="sku">SKU {{ product.sku }}</div>
+
+      <div class="price-block">
+        <div class="price">{{ product.price | currency:'USD' }}</div>
+        <div class="price-note">Refurbished and verified before dispatch</div>
+      </div>
+
+      <div class="status" [class.out]="product.stock === 0">
+        {{ product.stock > 0 ? 'In stock and ready to ship' : 'Currently unavailable' }}
+      </div>
+
+      <div class="purchase-card">
+        <div class="purchase-row">
+          <span>Units available</span>
+          <strong>{{ product.stock }}</strong>
+        </div>
+        <div class="purchase-row">
+          <span>Shipping</span>
+          <strong>{{ hasFreeShipping() ? 'Free' : '$15 flat rate' }}</strong>
+        </div>
+        <div class="purchase-row">
+          <span>Returns</span>
+          <strong>30 days</strong>
+        </div>
+
+        <button
+          class="buy-button"
+          [disabled]="product.stock === 0"
+          (click)="addToCart()"
+        >
+          {{ added ? 'Added to cart' : 'Add to cart' }}
+        </button>
+
+        <a routerLink="/cart" class="secondary-action">Go to cart</a>
+      </div>
+
+      <section class="details">
+        <h2>About this item</h2>
+        <p class="description">
+          {{ product.description || 'Detailed specifications and cosmetic condition are verified by our team before the product is listed.' }}
+        </p>
+
+        <ul class="features" *ngIf="product.features?.length">
+          <li *ngFor="let f of product.features">{{ f.text }}</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>

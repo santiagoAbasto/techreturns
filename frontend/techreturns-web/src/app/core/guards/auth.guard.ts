@@ -6,19 +6,12 @@ export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  // ⏳ esperar hydrate
-  if (!auth.isHydrated) {
-    return true;
-  }
-
-  // ❌ NO autenticado (token manda)
+  // 🔑 El token es la única fuente de verdad
   if (!auth.isAuthenticated()) {
-    router.navigate(['/login'], {
-      queryParams: { returnUrl: state.url },
-    });
-    return false;
+    return router.parseUrl(
+      `/login?returnUrl=${encodeURIComponent(state.url)}`
+    );
   }
 
-  // ✅ OK
   return true;
 };

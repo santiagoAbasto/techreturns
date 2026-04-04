@@ -1,0 +1,69 @@
+<div class="wrap">
+  <h2>➕ Nuevo producto</h2>
+
+  <div class="card">
+    <label>Título</label>
+    <input [(ngModel)]="form.title" />
+
+    <label>Descripción</label>
+    <textarea [(ngModel)]="form.description"></textarea>
+
+    <div class="row">
+      <div>
+        <label>Precio</label>
+        <input type="number" [(ngModel)]="form.price" />
+      </div>
+
+      <div>
+        <label>Stock</label>
+        <input type="number" [(ngModel)]="form.stock" />
+      </div>
+    </div>
+
+    <label>SKU</label>
+    <input [(ngModel)]="form.sku" />
+  </div>
+
+  <!-- IMAGES -->
+  <div class="card">
+    <h3>🖼️ Imágenes</h3>
+
+    <input type="file" multiple (change)="onFilesSelected($event)" />
+
+    <div class="images-grid" *ngIf="images.length">
+      <div
+        class="img-card"
+        *ngFor="let img of images; let i = index"
+        [class.main]="img.isMain"
+      >
+        <img [src]="img.url" />
+
+        <div class="actions">
+          <button type="button" (click)="setMain(i)">
+            {{ img.isMain ? 'Principal' : 'Marcar principal' }}
+          </button>
+
+          <button type="button" class="danger" (click)="removeImage(i)">
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <button class="btn" (click)="submit()" [disabled]="loading">
+      {{ loading ? 'Guardando...' : 'Crear producto' }}
+    </button>
+
+    <button class="btn-outline" (click)="cancel()" [disabled]="loading">
+      Cancelar
+    </button>
+  </div>
+</div>

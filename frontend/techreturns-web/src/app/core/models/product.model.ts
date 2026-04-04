@@ -1,14 +1,27 @@
+export interface ProductImage {
+  id: string;
+  url: string;
+  isMain: boolean;
+}
+
+export interface ProductFeature {
+  id: string;
+  text: string;
+}
+
 export interface Product {
   id: string;
   title: string;
   description?: string | null;
-  price: string | number; // Prisma Decimal a veces llega como string
+  price: string | number;
   stock: number;
   sku: string;
-  imageUrl?: string | null;
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
+
+  images?: ProductImage[];
+  features?: ProductFeature[];
 }
 
 export interface ProductsMeta {

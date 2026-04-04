@@ -3,17 +3,13 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import * as bodyParser from 'body-parser';
-import cookieParser from 'cookie-parser';
+import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false, // 🔥 Stripe
   });
-
-  /* =====================================
-     🍪 Cookies (NO usadas para auth)
-     ===================================== */
-  app.use(cookieParser());
 
   /* =====================================
      🔐 Stripe webhook (raw body)
@@ -29,15 +25,19 @@ async function bootstrap() {
   app.use(bodyParser.json());
 
   /* =====================================
-     🌐 CORS (JWT POR HEADER)
+     🖼️ Archivos estáticos (IMÁGENES)
+     ===================================== */
+  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
+    prefix: '/uploads',
+  });
+
+  /* =====================================
+     🌐 CORS
      ===================================== */
   app.enableCors({
     origin: ['http://localhost:4200'],
-    credentials: false, // 🔥 CLAVE
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-    ],
+    credentials: false,
+    allowedHeaders: ['Content-Type', 'Authorization'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });
 

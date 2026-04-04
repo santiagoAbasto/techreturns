@@ -1,162 +1,146 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
-import { Address } from './address.model';
 
+/* =====================================================
+   TYPES
+===================================================== */
 export type CartItem = {
   productId: string;
   title: string;
   price: number;
-  imageUrl?: string | null;
-  stock: number;
   quantity: number;
+
+  imageUrl?: string;
+  stock?: number;
 };
 
-const LS_KEY = 'techreturns_cart_v1';
-const LS_ADDRESS_KEY = 'techreturns_address_v1';
 
-/* ======================
- * SHIPPING RULES (SINGLE SOURCE)
- * ====================== */
-const FREE_SHIPPING_THRESHOLD = 200;
-const STANDARD_SHIPPING_COST = 15;
+export type ShippingAddress = {
+  fullName: string;
+  phone: string;
+  street: string;
+  extra?: string;
+  city: string;
+  state: string;
+  zip: string;
+  country: string;
+};
 
-@Injectable({ providedIn: 'root' })
+/* =====================================================
+   STORAGE KEYS
+===================================================== */
+const CART_KEY = 'techreturns_cart_v1';
+const ADDRESS_KEY = 'techreturns_address_v1';
+const GUEST_SCOPE = 'guest';
+
+/* =====================================================
+   SERVICE
+===================================================== */
+@Injectable({
+  providedIn: 'root',
+})
 export class CartService {
-  /* ======================
-   * CART ITEMS
-   * ====================== */
-  private readonly _cart$ = new BehaviorSubject<CartItem[]>(this.readCart());
-  cart$ = this._cart$.asObservable();
+  private storageScope = GUEST_SCOPE;
 
+  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+    this.itemsSubject.next(this.readCart());
+    this.addressSubject.next(this.readAddress());
+  }
+
+  /* ======================
+     STATE
+  ====================== */
+  private itemsSubject = new BehaviorSubject<CartItem[]>([]);
+  cart$ = this.itemsSubject.asObservable();
+
+  private addressSubject = new BehaviorSubject<ShippingAddress | null>(null);
+  address$ = this.addressSubject.asObservable();
+
+  /* ======================
+     SNAPSHOTS
+  ====================== */
   get snapshot(): CartItem[] {
-    return this._cart$.value;
+    return this.itemsSubject.value;
   }
 
+  get addressSnapshot(): ShippingAddress | null {
+    return this.addressSubject.value;
+  }
+
+  /* ======================
+     COUNTERS
+  ====================== */
   get count(): number {
-    return this.snapshot.reduce((acc, it) => acc + (it.quantity || 0), 0);
+    return this.snapshot.reduce((sum, i) => sum + i.quantity, 0);
   }
 
   /* ======================
-   * SUBTOTAL
-   * ====================== */
-  get subtotal(): number {
-    return this.snapshot.reduce(
-      (acc, it) => acc + it.price * it.quantity,
-      0
-    );
-  }
+     CART OPS
+  ====================== */
+  add(item: Omit<CartItem, 'quantity'>, quantity = 1) {
+    const items = [...this.snapshot];
+    const existing = items.find(i => i.productId === item.productId);
 
-  /* ======================
-   * SHIPPING LOGIC (🔥 CLAVE)
-   * ====================== */
-  get shipping(): number {
-    return this.subtotal >= FREE_SHIPPING_THRESHOLD
-      ? 0
-      : STANDARD_SHIPPING_COST;
-  }
+    if (existing) {
+      const nextQty = existing.quantity + quantity;
 
-  get shippingLabel(): string {
-    return this.shipping === 0
-      ? 'Included'
-      : `$${this.shipping.toFixed(2)}`;
-  }
+      if (
+        item.stock !== undefined &&
+        nextQty > item.stock
+      ) {
+        throw new Error(`Stock insuficiente. Disponible: ${item.stock}`);
+      }
 
-  /* ======================
-   * TAX
-   * ====================== */
-  get tax(): number {
-    const TAX_RATE = 0.07;
-    return Number((this.subtotal * TAX_RATE).toFixed(2));
-  }
-
-  /* ======================
-   * TOTAL
-   * ====================== */
-  get total(): number {
-    return Number(
-      (this.subtotal + this.tax + this.shipping).toFixed(2)
-    );
-  }
-
-  /* ======================
-   * ADDRESS
-   * ====================== */
-  private readonly _address$ = new BehaviorSubject<Address | null>(
-    this.readAddress()
-  );
-  address$ = this._address$.asObservable();
-
-  get addressSnapshot(): Address | null {
-    return this._address$.value;
-  }
-
-  setAddress(address: Address) {
-    localStorage.setItem(LS_ADDRESS_KEY, JSON.stringify(address));
-    this._address$.next(address);
-  }
-
-  clearAddress() {
-    localStorage.removeItem(LS_ADDRESS_KEY);
-    this._address$.next(null);
-  }
-
-  /* ======================
-   * CART ACTIONS
-   * ====================== */
-  add(item: Omit<CartItem, 'quantity'>, qty = 1) {
-    const cart = [...this.snapshot];
-    const idx = cart.findIndex(x => x.productId === item.productId);
-
-    const currentQty = idx >= 0 ? cart[idx].quantity : 0;
-    const nextQty = currentQty + qty;
-
-    if (nextQty > item.stock) {
-      throw new Error(`Stock insuficiente. Disponible: ${item.stock}`);
-    }
-
-    if (idx >= 0) {
-      cart[idx] = { ...cart[idx], ...item, quantity: nextQty };
+      existing.quantity = nextQty;
     } else {
-      cart.push({ ...item, quantity: qty });
+      if (
+        item.stock !== undefined &&
+        quantity > item.stock
+      ) {
+        throw new Error(`Stock insuficiente. Disponible: ${item.stock}`);
+      }
+
+      items.push({
+        ...item,
+        quantity,
+      });
     }
 
-    this.commit(cart);
+    this.commit(items);
   }
 
-  setQty(productId: string, qty: number) {
-    const cart = [...this.snapshot];
-    const idx = cart.findIndex(x => x.productId === productId);
-    if (idx < 0) return;
-
-    const item = cart[idx];
-    const nextQty = Math.max(1, Math.floor(Number(qty || 1)));
-
-    if (nextQty > item.stock) {
-      throw new Error(`Stock insuficiente. Disponible: ${item.stock}`);
-    }
-
-    cart[idx] = { ...item, quantity: nextQty };
-    this.commit(cart);
-  }
 
   inc(productId: string) {
-    const it = this.snapshot.find(x => x.productId === productId);
-    if (!it) return;
-    this.setQty(productId, it.quantity + 1);
+    const items = [...this.snapshot];
+    const item = items.find(i => i.productId === productId);
+    if (!item) return;
+
+    if (item.stock !== undefined && item.quantity + 1 > item.stock) {
+      throw new Error(`Stock insuficiente. Disponible: ${item.stock}`);
+    }
+
+    item.quantity++;
+    this.commit(items);
   }
 
   dec(productId: string) {
-    const it = this.snapshot.find(x => x.productId === productId);
-    if (!it) return;
+    let items = [...this.snapshot];
+    const item = items.find(i => i.productId === productId);
+    if (!item) return;
 
-    const next = it.quantity - 1;
-    if (next <= 0) this.remove(productId);
-    else this.setQty(productId, next);
+    item.quantity--;
+    if (item.quantity <= 0) {
+      items = items.filter(i => i.productId !== productId);
+    }
+
+    this.commit(items);
   }
 
   remove(productId: string) {
-    const cart = this.snapshot.filter(x => x.productId !== productId);
-    this.commit(cart);
+    this.commit(
+      this.snapshot.filter(i => i.productId !== productId),
+    );
   }
 
   clear() {
@@ -164,29 +148,145 @@ export class CartService {
     this.clearAddress();
   }
 
+  attachUser(userId: string) {
+    if (!this.isBrowser()) {
+      return;
+    }
+
+    this.storageScope = userId || GUEST_SCOPE;
+    this.migrateLegacyCartIfNeeded();
+    this.itemsSubject.next(this.readCart());
+    this.addressSubject.next(this.readAddress());
+  }
+
+  detachUser() {
+    this.storageScope = GUEST_SCOPE;
+    this.itemsSubject.next([]);
+    this.addressSubject.next(null);
+  }
+
   /* ======================
-   * STORAGE
-   * ====================== */
-  private commit(cart: CartItem[]) {
-    localStorage.setItem(LS_KEY, JSON.stringify(cart));
-    this._cart$.next(cart);
+     ADDRESS
+  ====================== */
+  setAddress(address: ShippingAddress) {
+    if (!this.isBrowser()) {
+      this.addressSubject.next(address);
+      return;
+    }
+
+    localStorage.setItem(this.addressStorageKey(), JSON.stringify(address));
+    this.addressSubject.next(address);
+  }
+
+  clearAddress() {
+    if (!this.isBrowser()) {
+      this.addressSubject.next(null);
+      return;
+    }
+
+    localStorage.removeItem(this.addressStorageKey());
+    this.addressSubject.next(null);
+  }
+
+  /* ======================
+     TOTALS
+  ====================== */
+  get subtotal(): number {
+    return Number(
+      this.snapshot
+        .reduce((sum, i) => sum + i.price * i.quantity, 0)
+        .toFixed(2),
+    );
+  }
+
+  /**
+   * ⚠️ Stripe calcula shipping real
+   */
+  get shipping(): number {
+    return 0;
+  }
+
+  /**
+   * ⚠️ Stripe calcula tax real
+   */
+  get tax(): number {
+    return 0;
+  }
+
+  /**
+   * Solo estimado (UI)
+   */
+  get total(): number {
+    return Number((this.subtotal + this.shipping + this.tax).toFixed(2));
+  }
+
+  private isBrowser(): boolean {
+    return isPlatformBrowser(this.platformId);
+  }
+
+  /* ======================
+     STORAGE
+  ====================== */
+  private commit(items: CartItem[]) {
+    if (!this.isBrowser()) {
+      this.itemsSubject.next(items);
+      return;
+    }
+
+    localStorage.setItem(this.cartStorageKey(), JSON.stringify(items));
+    this.itemsSubject.next(items);
   }
 
   private readCart(): CartItem[] {
+    if (!this.isBrowser()) {
+      return [];
+    }
+
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      const raw = localStorage.getItem(this.cartStorageKey());
       return raw ? (JSON.parse(raw) as CartItem[]) : [];
     } catch {
       return [];
     }
   }
 
-  private readAddress(): Address | null {
+  private readAddress(): ShippingAddress | null {
+    if (!this.isBrowser()) {
+      return null;
+    }
+
     try {
-      const raw = localStorage.getItem(LS_ADDRESS_KEY);
-      return raw ? (JSON.parse(raw) as Address) : null;
+      const raw = localStorage.getItem(this.addressStorageKey());
+      return raw ? (JSON.parse(raw) as ShippingAddress) : null;
     } catch {
       return null;
     }
+  }
+
+  private cartStorageKey(): string {
+    return `${CART_KEY}_${this.storageScope}`;
+  }
+
+  private addressStorageKey(): string {
+    return `${ADDRESS_KEY}_${this.storageScope}`;
+  }
+
+  private migrateLegacyCartIfNeeded() {
+    const legacyCart = localStorage.getItem(CART_KEY);
+    const scopedCart = localStorage.getItem(this.cartStorageKey());
+
+    if (legacyCart && !scopedCart) {
+      localStorage.setItem(this.cartStorageKey(), legacyCart);
+    }
+
+    const legacyAddress = localStorage.getItem(ADDRESS_KEY);
+    const scopedAddress = localStorage.getItem(this.addressStorageKey());
+
+    if (legacyAddress && !scopedAddress) {
+      localStorage.setItem(this.addressStorageKey(), legacyAddress);
+    }
+
+    localStorage.removeItem(CART_KEY);
+    localStorage.removeItem(ADDRESS_KEY);
   }
 }

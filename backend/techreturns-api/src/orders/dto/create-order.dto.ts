@@ -5,7 +5,6 @@ import {
   IsString,
   Min,
   ValidateNested,
-  IsNumber,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -22,47 +21,13 @@ class CreateOrderItemDto {
 }
 
 /* =========================
-   ADDRESS
-========================= */
-class CreateOrderAddressDto {
-  @IsString()
-  fullName: string;
-
-  @IsString()
-  phone: string;
-
-  @IsString()
-  street: string;
-
-  @IsOptional()
-  @IsString()
-  extra?: string;
-
-  @IsString()
-  city: string;
-
-  @IsString()
-  state: string;
-
-  @IsString()
-  zip: string;
-
-  @IsString()
-  country: string;
-}
-
-/* =========================
-   MAIN DTO
+   MAIN DTO (PROD)
 ========================= */
 export class CreateOrderDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
-
-  @ValidateNested()
-  @Type(() => CreateOrderAddressDto)
-  address: CreateOrderAddressDto;
 
   @IsOptional()
   @IsString()

@@ -13,6 +13,7 @@ import { Response } from 'express';
 import { StripeService } from '../payments/stripe.service';
 
 
+
 // ===============================
 // LOGO BASE64 (PEGAR AQUÍ)
 // ===============================
@@ -38,12 +39,6 @@ export class OrdersService {
   async create(userId: string, dto: CreateOrderDto) {
     if (!dto?.items?.length) {
       throw new BadRequestException('El carrito está vacío');
-    }
-
-    const { address } = dto;
-
-    if (!address) {
-      throw new BadRequestException('Falta dirección de entrega');
     }
 
     /* =========================
@@ -118,13 +113,6 @@ export class OrdersService {
     );
 
     // ⚠️ Stripe calculará estos valores luego
-    const taxNumber = 0;
-    const shippingNumber = null;
-    const discountNumber = 0;
-
-    // Total provisional (Stripe lo reemplaza en webhook)
-    const totalNumber = Number(subtotalNumber.toFixed(2));
-
     const orderNumber = `TR-${new Date().getFullYear()}-${Date.now()}`;
 
     /* =========================
@@ -135,45 +123,24 @@ export class OrdersService {
         data: {
           orderNumber,
           status: OrderStatus.PENDING,
-
-          user: {
-            connect: { id: userId },
-          },
+          user: { connect: { id: userId } },
 
           subtotal: Number(subtotalNumber.toFixed(2)),
-          tax: taxNumber,
-          shipping: shippingNumber,
-          discount: discountNumber,
-          total: totalNumber,
-
+          tax: 0,
+          shipping: null,
+          discount: 0,
+          total: Number(subtotalNumber.toFixed(2)),
           currency: 'USD',
 
-          // Snapshot inicial (Stripe pedirá la definitiva)
-          shippingAddress: {
-            fullName: address.fullName,
-            phone: address.phone,
-            street: address.street,
-            extra: address.extra ?? '',
-            city: address.city,
-            state: address.state,
-            zip: address.zip,
-            country: address.country,
-          },
-
+          shippingAddress: null, // Stripe la define
           items: {
-            create: itemsData.map(it => ({
-              productId: it.productId,
-              title: it.title,
-              unitPrice: it.unitPrice,
-              quantity: it.quantity,
-              subtotal: Number(it.subtotal.toFixed(2)),
-            })),
+            create: itemsData,
           },
         },
         include: { items: true },
       });
 
-      // 🔻 Descontar stock
+      // ✅ DESCONTAR STOCK CORRECTAMENTE
       for (const p of products) {
         const dec = qtyByProduct.get(p.id)!;
         await tx.product.update({
@@ -186,12 +153,16 @@ export class OrdersService {
     });
   }
 
-
+  /* =====================================================
+   * CREATE STRIPE CHECKOUT SESSION (PROD READY)
+   * ===================================================== */
   async createCheckoutSession(
     orderId: string,
     userId: string,
     role: string,
   ) {
+    console.log('🟢 STRIPE CHECKOUT INIT', orderId);
+
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -208,112 +179,90 @@ export class OrdersService {
       throw new ForbiddenException('No tienes acceso a esta orden');
     }
 
-    const addr = order.shippingAddress as {
-      street: string;
-      city: string;
-      state: string;
-      zip: string;
-      country: string;
-    };
+    const subtotal = Number(order.subtotal);
 
-    if (
-      !addr?.street ||
-      !addr?.city ||
-      !addr?.state ||
-      !addr?.zip ||
-      !addr?.country
-    ) {
-      throw new BadRequestException('Dirección incompleta');
-    }
+    // 🔐 FLAG DE IMPUESTOS (APAGADO EN PRODUCCIÓN)
+    const ENABLE_TAX = process.env.STRIPE_TAX_ENABLED === 'true';
 
-    /* =========================
-       SHIPPING RULE (OFICIAL)
-    ========================= */
-    const subtotalNumber = Number(order.subtotal);
+    try {
+      const session = await this.stripe.stripe.checkout.sessions.create({
+        mode: 'payment',
 
-    const shippingOptions =
-      subtotalNumber >= FREE_SHIPPING_THRESHOLD
-        ? [
-          {
-            shipping_rate_data: {
-              display_name: 'Free shipping',
-              type: 'fixed_amount' as const,
-              fixed_amount: {
-                amount: 0,
-                currency: 'usd',
-              },
-            },
-          },
-        ]
-        : [
-          {
-            shipping_rate_data: {
-              display_name: 'Standard shipping',
-              type: 'fixed_amount' as const,
-              fixed_amount: {
-                amount: STANDARD_SHIPPING_COST * 100,
-                currency: 'usd',
-              },
-            },
-          },
-        ];
+        customer_email: order.user.email,
 
-    /* =========================
-       STRIPE CHECKOUT SESSION
-    ========================= */
-    const session = await this.stripe.stripe.checkout.sessions.create({
-      mode: 'payment',
+        // 🔴 TAX DESACTIVADO EN PRODUCCIÓN
+        automatic_tax: { enabled: ENABLE_TAX },
 
-      customer_email: order.user.email,
+        billing_address_collection: 'required',
 
-      // 🔥 AQUÍ SÍ VA STRIPE TAX
-      automatic_tax: { enabled: true },
-
-      shipping_address_collection: {
-        allowed_countries: ['US'], // ajusta si necesitas más
-      },
-
-      shipping_options: shippingOptions,
-
-      line_items: order.items.map((it) => ({
-        price_data: {
-          currency: 'usd',
-          unit_amount: Math.round(Number(it.unitPrice) * 100),
-          product_data: {
-            name: it.title,
-            tax_code: 'txcd_99999999', // bienes físicos generales
-          },
+        shipping_address_collection: {
+          allowed_countries: ['US'],
         },
-        quantity: it.quantity,
-      })),
 
-      metadata: {
-        orderId: order.id,
-        userId,
-      },
+        shipping_options:
+          subtotal >= FREE_SHIPPING_THRESHOLD
+            ? [
+              {
+                shipping_rate_data: {
+                  display_name: 'Free shipping',
+                  type: 'fixed_amount',
+                  fixed_amount: {
+                    amount: 0,
+                    currency: 'usd',
+                  },
+                },
+              },
+            ]
+            : [
+              {
+                shipping_rate_data: {
+                  display_name: 'Standard shipping',
+                  type: 'fixed_amount',
+                  fixed_amount: {
+                    amount: STANDARD_SHIPPING_COST * 100,
+                    currency: 'usd',
+                  },
+                },
+              },
+            ],
 
-      success_url: `${process.env.FRONTEND_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.FRONTEND_URL}/checkout/cancel`,
-    });
+        line_items: order.items.map(it => ({
+          price_data: {
+            currency: 'usd',
+            unit_amount: Math.round(Number(it.unitPrice) * 100),
+            product_data: {
+              name: it.title,
+              // 🔵 TAX CODE LISTO, PERO NO ACTIVO
+              tax_code: 'txcd_30011000',
+            },
+          },
+          quantity: it.quantity,
+        })),
 
-    /* =========================
-       GUARDAR SESSION ID
-    ========================= */
-    await this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        checkoutSessionId: session.id,
-      },
-    });
+        metadata: {
+          orderId: order.id,
+          userId,
+        },
 
-    return {
-      url: session.url,
-    };
+        success_url: `${process.env.FRONTEND_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${process.env.FRONTEND_URL}/checkout/error`,
+      });
+
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: { checkoutSessionId: session.id },
+      });
+
+      console.log('🟢 STRIPE SESSION OK', session.id);
+      return { url: session.url };
+    } catch (err) {
+      console.error('🔴 STRIPE ERROR', err);
+      throw new InternalServerErrorException('Error al crear sesión de pago');
+    }
   }
 
-
   /* =====================================================
-   * GENERATE INVOICE PDF
+   * GENERATE INVOICE PDF (AMAZON-STYLE | PROD READY)
    * ===================================================== */
   async generateInvoicePdf(
     orderId: string,
@@ -322,6 +271,8 @@ export class OrdersService {
     res: Response,
   ) {
     try {
+      console.log('🔥 AMAZON INVOICE (PROD)', orderId);
+
       const order = await this.prisma.order.findUnique({
         where: { id: orderId },
         include: {
@@ -330,10 +281,7 @@ export class OrdersService {
         },
       });
 
-      if (!order) {
-        throw new NotFoundException('Orden no encontrada');
-      }
-
+      if (!order) throw new NotFoundException('Orden no encontrada');
       if (order.userId !== userId && role !== 'ADMIN') {
         throw new ForbiddenException('No tienes acceso a esta orden');
       }
@@ -343,33 +291,64 @@ export class OrdersService {
       ========================= */
       type ShippingAddress = {
         fullName: string;
-        phone: string;
+        phone?: string;
         street: string;
+        extra?: string;
         city: string;
         state: string;
         zip: string;
         country: string;
-        extra?: string;
       };
 
-      const shipping =
-        order.shippingAddress as unknown as ShippingAddress | null;
+      const shipping = order.shippingAddress as ShippingAddress | null;
 
       /* =========================
-         FINANCIALS (FINAL)
+         FINANCIALS
       ========================= */
-      const subtotal = Number(order.subtotal);
-      const tax = Number(order.tax);
-      const discount = Number(order.discount);
-      const total = Number(order.total);
+      const itemsSubtotal = Number(order.subtotal ?? 0);
+      const tax = Number(order.tax ?? 0);
+
+      const shippingAmountDb =
+        order.shipping === null ? null : Number(order.shipping ?? 0);
 
       const shippingAmount =
-        subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_COST;
+        shippingAmountDb !== null
+          ? shippingAmountDb
+          : itemsSubtotal >= FREE_SHIPPING_THRESHOLD
+            ? 0
+            : STANDARD_SHIPPING_COST;
 
-      const shippingLabel =
-        shippingAmount === 0
-          ? 'Included'
-          : `$${STANDARD_SHIPPING_COST.toFixed(2)}`;
+      const discount = Number(order.discount ?? 0);
+      const giftCardAmount = 0;
+
+      const totalBeforeTax = Number(
+        (itemsSubtotal + shippingAmount - discount - giftCardAmount).toFixed(2),
+      );
+
+      const grandTotal = Number(order.total ?? totalBeforeTax + tax);
+
+      const now = new Date();
+      const printDatetime = now.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const orderPlaced = (order.createdAt ?? new Date()).toLocaleDateString(
+        'en-US',
+        { year: 'numeric', month: 'long', day: 'numeric' },
+      );
+
+      const money = (n: number) => `$${Number(n || 0).toFixed(2)}`;
+      const negMoney = (n: number) =>
+        `-$${Math.abs(Number(n || 0)).toFixed(2)}`;
+
+      const shippingLabel = shippingAmount === 0 ? '$0.00' : money(shippingAmount);
+
+      const deliveredLabel =
+        order.status === OrderStatus.PAID ? 'Delivered' : 'Order Items';
 
       /* =========================
          HTML
@@ -379,62 +358,193 @@ export class OrdersService {
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Invoice ${order.orderNumber}</title>
+<title>Order Summary - ${order.orderNumber}</title>
+
 <style>
-  body { font-family: Arial, sans-serif; font-size: 12px; padding: 40px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-  th, td { padding: 8px; border-bottom: 1px solid #ddd; }
-  th { background: #f3f4f6; text-align: left; }
-  td.right { text-align: right; }
+:root{
+  --text:#111;
+  --muted:#555;
+  --border:#d5d9d9;
+  --link:#007185;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  padding:26px 34px;
+  font-family: Arial, Helvetica, sans-serif;
+  color:var(--text);
+  font-size:12.5px;
+  background:#fff;
+}
+
+h1{
+  font-size:34px;
+  margin:14px 0 10px;
+  font-weight:700;
+}
+
+.card{
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.summary-grid{
+  display:grid;
+  grid-template-columns:1.2fr 1.2fr 1fr;
+  gap:24px;
+  padding:16px 18px;
+}
+
+.block-title{
+  font-weight:700;
+  font-size:14px;
+  margin-bottom:8px;
+}
+
+.addr p{ margin:0; line-height:1.45; }
+.addr .name{ font-weight:700; }
+
+.totals .line{
+  display:flex;
+  justify-content:space-between;
+  padding:2px 0;
+}
+
+.totals .bold{
+  font-weight:700;
+  border-top:1px solid var(--border);
+  padding-top:8px;
+}
+
+.delivered{
+  margin-top:16px;
+d;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+
+.items-wrap{
+  padding:14px 16px 16px;
+}
+
+.item{
+  display:grid;
+  grid-template-columns:140px 1fr 110px;
+  gap:18px;
+  padding:14px 0;
+}
+
+.item + .item{
+  border-top:1px solid #eee;
+}
+
+/* 🖼️ IMAGEN GRANDE */
+.thumb{
+  width:120px;
+  height:120px;
+  border:1px solid #e3e6e6;
+  border-radius:8px;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+
+.item-title{
+  font-size:14px;
+  font-weight:600;
+  margin-bottom:6px;
+}
+
+.meta{
+  font-size:12px;
+  color:#444;
+}
+
+.price{
+  text-align:right;
+  font-size:14px;
+  white-space:nowrap;
+}
+
+.footer{
+  margin-top:30px;
+  text-align:center;
+  color:#777;
+  font-size:11px;
+}
 </style>
 </head>
+
 <body>
 
-<h1>Invoice</h1>
-<p><strong>Order:</strong> ${order.orderNumber}</p>
-<p><strong>Status:</strong> ${order.status}</p>
+<h1>Order Summary</h1>
 
-<h3>Bill To</h3>
-<p>${order.user.name}<br/>${order.user.email}</p>
+<div class="card">
+  <div class="summary-grid">
+    <div class="addr">
+      <div class="block-title">Ship to</div>
+      <p class="name">${shipping?.fullName ?? order.user.name}</p>
+      <p>${shipping?.street ?? ''} ${shipping?.extra ?? ''}</p>
+      <p>${shipping?.city ?? ''}, ${shipping?.state ?? ''} ${shipping?.zip ?? ''}</p>
+      <p>${shipping?.country ?? ''}</p>
+    </div>
 
-<h3>Ship To</h3>
-<p>
-${shipping?.fullName ?? 'N/A'}<br/>
-${shipping?.street ?? ''}<br/>
-${shipping?.city ?? ''}, ${shipping?.state ?? ''} ${shipping?.zip ?? ''}<br/>
-${shipping?.country ?? ''}
-</p>
+    <div>
+      <div class="block-title">Payment method</div>
+      <p>Card ••••</p>
+      <p style="color:#555">Processed by Stripe</p>
+    </div>
 
-<table>
-<thead>
-<tr>
-  <th>Product</th>
-  <th class="right">Qty</th>
-  <th class="right">Subtotal</th>
-</tr>
-</thead>
-<tbody>
-${order.items
-          .map(
-            (i) => `
-<tr>
-  <td>${i.title}</td>
-  <td class="right">${i.quantity}</td>
-  <td class="right">$${Number(i.subtotal).toFixed(2)}</td>
-</tr>
-`,
-          )
-          .join('')}
-</tbody>
-</table>
+    <div class="totals">
+      <div class="block-title">Order Summary</div>
+      <div class="line"><span>Items:</span><span>${money(itemsSubtotal)}</span></div>
+      <div class="line"><span>Shipping:</span><span>${shippingLabel}</span></div>
+      ${discount > 0 ? `<div class="line"><span>Credit:</span><span>${negMoney(discount)}</span></div>` : ''}
+      <div class="line"><span>Total before tax:</span><span>${money(totalBeforeTax)}</span></div>
+      ${tax > 0 ? `<div class="line"><span>Sales tax:</span><span>${money(tax)}</span></div>` : ''}
+      <div class="line bold"><span>Grand total:</span><span>${money(grandTotal)}</span></div>
+    </div>
+  </div>
+</div>
 
-<table style="margin-top:20px; width:300px; float:right">
-<tr><td>Subtotal</td><td class="right">$${subtotal.toFixed(2)}</td></tr>
-<tr><td>Tax</td><td class="right">$${tax.toFixed(2)}</td></tr>
-<tr><td>Shipping</td><td class="right">${shippingLabel}</td></tr>
-<tr><td>Discount</td><td class="right">$${discount.toFixed(2)}</td></tr>
-<tr><td><strong>Total</strong></td><td class="right"><strong>$${total.toFixed(2)}</strong></td></tr>
-</table>
+<div class="delivered">
+  <div class="items-wrap">
+    ${order.items.map(i => {
+        const qty = Number(i.quantity ?? 1);
+        const subtotal = Number(i.subtotal ?? Number(i.unitPrice) * qty);
+        const img =
+          (i as any).imageUrl
+            ? `<img src="${(i as any).imageUrl}" />`
+            : `<span style="color:#aaa;font-size:11px">No image</span>`;
+
+        return `
+      <div class="item">
+        <div class="thumb">${img}</div>
+        <div>
+          <div class="item-title">${i.title}</div>
+          <div class="meta">Qty: <b>${qty}</b></div>
+          <div class="meta">Sold by TechReturns</div>
+        </div>
+        <div class="price">${money(subtotal)}</div>
+      </div>
+      `;
+      }).join('')}
+  </div>
+</div>
+
+<div class="footer">
+  © TechReturns — Invoice generated automatically
+</div>
 
 </body>
 </html>
@@ -451,7 +561,11 @@ ${order.items
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: 'networkidle0' });
 
-      const pdf = await page.pdf({ format: 'A4', printBackground: true });
+      const pdf = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: { top: '14mm', right: '12mm', bottom: '14mm', left: '12mm' },
+      });
 
       await browser.close();
 
@@ -463,7 +577,7 @@ ${order.items
 
       return res.end(pdf);
     } catch (err) {
-      console.error('❌ ERROR GENERATING INVOICE PDF', err);
+      console.error('❌ INVOICE PDF ERROR', err);
       throw new InternalServerErrorException('Error al generar el invoice');
     }
   }
@@ -519,7 +633,6 @@ ${order.items
       data: { status },
     });
   }
-
   /* =====================================================
    * STRIPE – CHECKOUT SESSION (SUCCESS)
    * ===================================================== */
@@ -534,16 +647,28 @@ ${order.items
       shippingAddress: any;
     },
   ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+
+    // 🔐 IDEMPOTENCIA STRIPE
+    if (!order || order.status === OrderStatus.PAID) {
+      return;
+    }
+
     return this.prisma.order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.PAID,
         paidAt: new Date(),
         checkoutSessionId,
+
         total: data.total,
         tax: data.tax,
         shipping: data.shipping,
         currency: data.currency,
+
+        // ✅ ADDRESS COMPLETO COMO JSON (BEST PRACTICE)
         shippingAddress: data.shippingAddress,
       },
     });

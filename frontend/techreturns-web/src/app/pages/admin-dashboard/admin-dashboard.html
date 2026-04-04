@@ -1,75 +1,126 @@
-<div class="catalog-page">
-  <div class="catalog-container">
-
-    <!-- HEADER -->
-    <div class="catalog-top">
-      <div class="title">
-        <h1>Catálogo</h1>
-        <p class="muted">Total: {{ meta.total }}</p>
-      </div>
-
-      <div class="search">
-        <input
-          type="text"
-          placeholder="Buscar productos (ej: iPhone)..."
-          (input)="onSearch($any($event.target).value)"
-        />
-      </div>
+<div class="dashboard">
+  <section class="hero">
+    <div>
+      <span class="section-label">Admin metrics</span>
+      <h2>Control tower for catalog, orders and revenue</h2>
+      <p>
+        Dedicated backoffice view. Customer shopping happens on the public storefront;
+        this space is only for operating the business.
+      </p>
     </div>
 
-    <!-- SIN RESULTADOS -->
-    <p class="muted" *ngIf="products.length === 0">
-      No se encontraron productos.
-    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" (click)="goProducts()">Manage catalog</button>
+      <button class="btn-secondary" (click)="goOrders()">Review orders</button>
+    </div>
+  </section>
 
-    <!-- GRID -->
-    <div class="products-grid" *ngIf="products.length > 0">
-      <article class="product-card" *ngFor="let p of products">
-        <div class="img-wrap">
-          <img
-            [src]="p.imageUrl || 'https://dummyimage.com/600x400'"
-            [alt]="p.title"
-          />
-        </div>
+  <div class="state-card" *ngIf="loading">Loading dashboard metrics...</div>
+  <div class="state-card error" *ngIf="error">{{ error }}</div>
 
-        <div class="info">
-          <h3 class="name">{{ p.title }}</h3>
-          <p class="desc">{{ p.description }}</p>
-
-          <div class="row">
-            <div class="price">\${{ p.price }}</div>
-            <div class="stock">Stock: {{ p.stock }}</div>
-          </div>
-
-          <button class="btn-cart" (click)="addToCart(p)">
-            Agregar al carrito
-          </button>
-        </div>
+  <ng-container *ngIf="!loading && !error">
+    <section class="stats-grid">
+      <article class="stat-card emphasis">
+        <span class="label">Paid revenue</span>
+        <strong>\${{ metrics.revenue.toFixed(2) }}</strong>
+        <small>Captured from paid orders</small>
       </article>
-    </div>
 
-    <!-- PAGINACIÓN -->
-    <div class="pagination" *ngIf="meta.pages > 1">
-      <button
-        class="pg"
-        (click)="prevPage()"
-        [disabled]="meta.page <= 1"
-      >
-        Anterior
-      </button>
+      <article class="stat-card">
+        <span class="label">Total orders</span>
+        <strong>{{ metrics.totalOrders }}</strong>
+        <small>{{ metrics.pendingOrders }} pending confirmation</small>
+      </article>
 
-      <span class="pg-info">
-        Página {{ meta.page }} de {{ meta.pages }}
-      </span>
+      <article class="stat-card">
+        <span class="label">Average order value</span>
+        <strong>\${{ metrics.avgOrderValue.toFixed(2) }}</strong>
+        <small>Based on paid orders</small>
+      </article>
 
-      <button
-        class="pg"
-        (click)="nextPage()"
-        [disabled]="meta.page >= meta.pages"
-      >
-        Siguiente
-      </button>
-    </div>
+      <article class="stat-card">
+        <span class="label">Catalog coverage</span>
+        <strong>{{ metrics.activeProducts }}/{{ metrics.totalProducts }}</strong>
+        <small>Active listings</small>
+      </article>
 
-  </div>
+      <article class="stat-card warning">
+        <span class="label">Low stock alerts</span>
+        <strong>{{ metrics.lowStockProducts }}</strong>
+        <small>Products with 5 units or less</small>
+      </article>
+
+      <article class="stat-card success">
+        <span class="label">Paid orders</span>
+        <strong>{{ metrics.paidOrders }}</strong>
+        <small>Ready for fulfilment or shipped flow</small>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="label">Recent orders</span>
+            <h3>Latest activity</h3>
+          </div>
+          <button type="button" class="panel-link" (click)="goOrders()">Open orders</button>
+        </div>
+
+        <div class="table-wrap" *ngIf="recentOrders.length; else noOrders">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Status</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let order of recentOrders">
+                <td>
+                  <strong>{{ order.orderNumber }}</strong>
+                  <span>{{ order.createdAt | date:'mediumDate' }}</span>
+                </td>
+                <td>
+                  <span class="status" [class]="order.status.toLowerCase()">
+                    {{ order.status }}
+                  </span>
+                </td>
+                <td>\${{ orderTotal(order) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #noOrders>
+          <p class="empty">No orders yet.</p>
+        </ng-template>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="label">Inventory watchlist</span>
+            <h3>Products needing attention</h3>
+          </div>
+          <button type="button" class="panel-link" (click)="goProducts()">Open catalog</button>
+        </div>
+
+        <div class="watchlist" *ngIf="lowStockProductsList.length; else noStockAlerts">
+          <div class="watch-item" *ngFor="let product of lowStockProductsList">
+            <div>
+              <strong>{{ product.title }}</strong>
+              <span>SKU {{ product.sku }}</span>
+            </div>
+            <span class="pill">{{ product.stock }} left</span>
+          </div>
+        </div>
+
+        <ng-template #noStockAlerts>
+          <p class="empty">Stock levels look healthy right now.</p>
+        </ng-template>
+      </article>
+    </section>
+  </ng-container>
 </div>

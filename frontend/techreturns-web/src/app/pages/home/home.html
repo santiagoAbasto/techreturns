@@ -1,47 +1,128 @@
-<div class="container">
-  <div class="top">
-    <h2>Catálogo</h2>
+<section class="home-shell">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Certified refurbished tech</span>
+      <h1>Buy trusted devices without paying flagship prices</h1>
+      <p>
+        Laptops, monitors and accessories inspected by our team, with clear stock,
+        fast checkout and post-purchase support.
+      </p>
 
-    <div class="search">
-      <input [formControl]="search" placeholder="Buscar productos (ej: iPhone)..." />
+      <div class="hero-actions">
+        <a routerLink="/" fragment="catalog" class="primary-link">Shop deals</a>
+        <a routerLink="/cart" class="secondary-link">View cart</a>
+      </div>
     </div>
-  </div>
 
-  <div class="info">
-    <span *ngIf="!loading">Total: {{ meta.total }}</span>
-    <span *ngIf="loading">Cargando...</span>
-  </div>
+    <div class="hero-panel">
+      <div class="panel-card">
+        <strong>Ready for production-style shopping</strong>
+        <span>Transparent pricing</span>
+        <span>Stripe-secured payment</span>
+        <span>30-day returns on eligible orders</span>
+      </div>
+    </div>
+  </section>
 
-  <div class="grid" *ngIf="items.length; else empty">
-    <article class="card" *ngFor="let p of items">
-      <img [src]="img(p)" [alt]="p.title" />
+  <section class="trust-row">
+    <div class="trust-item">Fast dispatch on in-stock items</div>
+    <div class="trust-item">Detailed product pages with SKU tracking</div>
+    <div class="trust-item">Free shipping over $200</div>
+  </section>
+
+  <section class="catalog-head">
+    <div class="catalog-copy">
+      <span class="section-kicker">Featured catalog</span>
+      <h2>Popular picks this week</h2>
+      <p *ngIf="loading">Loading live inventory...</p>
+      <p *ngIf="!loading && !error">{{ products.length }} products ready to browse</p>
+      <p *ngIf="error" class="catalog-error-copy">Catalog unavailable right now</p>
+    </div>
+
+    <button
+      type="button"
+      class="retry-button"
+      *ngIf="error"
+      (click)="loadProducts()"
+    >
+      Retry
+    </button>
+  </section>
+
+  <section class="catalog-state" *ngIf="loading">
+    <article class="state-panel">
+      <span class="state-pill">Loading</span>
+      <h3>Fetching products from the public API</h3>
+      <p>We are syncing live inventory so the storefront shows current stock and pricing.</p>
+    </article>
+  </section>
+
+  <section class="catalog-state" *ngIf="error">
+    <div>
+      <article class="state-panel error">
+        <span class="state-pill">Connection issue</span>
+        <h3>We could not reach the backend</h3>
+        <p>{{ error }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="catalog-state" *ngIf="!loading && !error && products.length === 0">
+    <article class="state-panel empty">
+      <span class="state-pill">Empty catalog</span>
+      <h3>No public products are active yet</h3>
+      <p>Activate products in the admin panel or add inventory so shoppers can browse the storefront.</p>
+    </article>
+  </section>
+
+  <section class="grid" id="catalog" *ngIf="!loading && !error && products.length > 0">
+    <article class="card" *ngFor="let p of products">
+      <a class="image-link" [routerLink]="['/products', p.id]">
+        <img
+          [src]="img(p)"
+          [alt]="p.title"
+          loading="lazy"
+        />
+      </a>
+
       <div class="body">
-        <h3>{{ p.title }}</h3>
-        <p class="desc">{{ p.description || 'Sin descripción' }}</p>
-
-        <div class="row">
-          <span class="price">{{ fmtPrice(p.price) }}</span>
-          <span class="stock" [class.out]="p.stock === 0">
-            Stock: {{ p.stock }}
+        <div class="badge-row">
+          <span class="badge stock" [class.out]="p.stock === 0">
+            {{ p.stock === 0 ? 'Out of stock' : 'Ready to ship' }}
           </span>
+          <span class="badge sku">SKU {{ p.sku }}</span>
         </div>
-        <button class="btn" [disabled]="p.stock === 0" (click)="addToCart(p)">
-          Agregar al carrito
-        </button>
+
+        <a class="title-link" [routerLink]="['/products', p.id]">
+          <h3>{{ p.title }}</h3>
+        </a>
+
+        <p class="desc">
+          {{ p.description || 'Professionally tested hardware with verified condition and stock.' }}
+        </p>
+
+        <div class="offer">
+          <strong class="price">$ {{ p.price }}</strong>
+          <span class="meta">{{ p.stock }} units available</span>
+        </div>
+
+        <div class="actions">
+          <a class="ghost" [routerLink]="['/products', p.id]">View details</a>
+          <button
+            class="cta"
+            (click)="addToCart(p)"
+            [disabled]="p.stock === 0"
+          >
+            {{
+              p.stock === 0
+                ? 'Unavailable'
+                : addedProductId === p.id
+                  ? 'Added'
+                  : 'Add to cart'
+            }}
+          </button>
+        </div>
       </div>
     </article>
-  </div>
-
-  <ng-template #empty>
-    <div class="empty">
-      <p *ngIf="!loading">No hay productos para mostrar.</p>
-      <p *ngIf="loading">Cargando catálogo…</p>
-    </div>
-  </ng-template>
-
-  <div class="pager" *ngIf="meta.pages > 1">
-    <button (click)="prevPage()" [disabled]="meta.page <= 1">Anterior</button>
-    <span>Página {{ meta.page }} de {{ meta.pages }}</span>
-    <button (click)="nextPage()" [disabled]="meta.page >= meta.pages">Siguiente</button>
-  </div>
-</div>
+  </section>
+</section>

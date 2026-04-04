@@ -1,1 +1,53 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --bg: #eaeded;
+  --surface: #ffffff;
+  --surface-soft: #f7f8f8;
+  --text: #0f1111;
+  --muted: #565959;
+  --border: #d5d9d9;
+  --border-strong: #c7cfd1;
+  --brand: #131921;
+  --brand-2: #232f3e;
+  --accent: #ffd814;
+  --accent-strong: #f7ca00;
+  --danger: #b12704;
+  --success: #067d62;
+  --shadow: 0 8px 24px rgba(15, 17, 17, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    'Amazon Ember',
+    'Segoe UI',
+    Arial,
+    sans-serif;
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}

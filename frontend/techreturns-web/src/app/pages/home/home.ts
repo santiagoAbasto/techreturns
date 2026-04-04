@@ -1,123 +1,117 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { debounceTime, distinctUntilChanged, startWith } from 'rxjs/operators';
-
-import { ProductsService } from '../../core/services/products.service';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  Inject,
+  NgZone,
+  OnInit,
+  PLATFORM_ID,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
-import { Product, ProductsMeta } from '../../core/models/product.model';
+import { Product, ProductsResponse } from '../../core/models/product.model';
+import { getProductMainImage } from '../../core/utils/product-image.util';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './home.html',
-  styleUrls: ['./home.scss'],
+  styleUrl: './home.scss',
 })
 export class Home implements OnInit {
-  // services
-  private readonly productsApi = inject(ProductsService);
-  private readonly cart = inject(CartService);
+  private cart = inject(CartService);
+  private zone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
 
-  // search
-  search = new FormControl<string>('', { nonNullable: true });
+  products: Product[] = [];
+  addedProductId: string | null = null;
+  loading = true;
+  error: string | null = null;
+  private hasRequestedProducts = false;
 
-  // state
-  loading = false;
-  items: Product[] = [];
-  meta: ProductsMeta = {
-    page: 1,
-    limit: 12,
-    total: 0,
-    pages: 0,
-  };
-
-  /* =========================
-     LIFECYCLE
-     ========================= */
-  ngOnInit(): void {
-    // carga inicial
-    this.fetch();
-
-    // búsqueda con debounce
-    this.search.valueChanges
-      .pipe(
-        startWith(''),
-        debounceTime(350),
-        distinctUntilChanged()
-      )
-      .subscribe((q) => {
-        this.meta.page = 1;
-        this.fetch(q);
+  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+    if (isPlatformBrowser(this.platformId)) {
+      queueMicrotask(() => {
+        if (!this.hasRequestedProducts) {
+          this.loadProducts();
+        }
       });
+    }
   }
 
-  /* =========================
-     DATA
-     ========================= */
-  fetch(q?: string): void {
+  ngOnInit() {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    if (!this.hasRequestedProducts) {
+      this.loadProducts();
+    }
+  }
+
+  loadProducts() {
+    this.hasRequestedProducts = true;
     this.loading = true;
+    this.error = null;
 
-    this.productsApi
-      .getProducts({
-        q: q?.trim() || undefined,
-        page: this.meta.page,
-        limit: this.meta.limit,
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+
+    fetch(`${environment.apiUrl}/products?page=1&limit=12`, {
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+      },
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        return (await response.json()) as ProductsResponse;
       })
-      .subscribe({
-        next: (res) => {
-          this.items = res.items;
-          this.meta = res.meta;
-        },
-        error: () => {
-          this.items = [];
-          this.meta = { page: 1, limit: 12, total: 0, pages: 0 };
-        },
-        complete: () => {
+      .then((res) => {
+        this.zone.run(() => {
+          this.products = res.items ?? [];
           this.loading = false;
-        },
+          this.cdr.detectChanges();
+        });
+      })
+      .catch(() => {
+        this.zone.run(() => {
+          this.products = [];
+          this.error =
+            'No pudimos cargar el catalogo publico. Verifica que el backend este respondiendo en http://localhost:3000.';
+          this.loading = false;
+          this.cdr.detectChanges();
+        });
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
       });
-  }
-
-  nextPage(): void {
-    if (this.meta.page < this.meta.pages) {
-      this.meta.page++;
-      this.fetch(this.search.value);
-    }
-  }
-
-  prevPage(): void {
-    if (this.meta.page > 1) {
-      this.meta.page--;
-      this.fetch(this.search.value);
-    }
-  }
-
-  /* =========================
-     CART
-     ========================= */
-  addToCart(p: Product): void {
-    this.cart.add({
-      productId: p.id,          // 🔑 clave correcta
-      title: p.title,
-      price: Number(p.price),
-      stock: Number(p.stock),
-      imageUrl: p.imageUrl,
-    });
-  }
-
-  /* =========================
-     HELPERS
-     ========================= */
-  fmtPrice(value: string | number): string {
-    const n = typeof value === 'string' ? Number(value) : value;
-    return isNaN(n) ? String(value) : `$${n.toFixed(2)}`;
   }
 
   img(p: Product): string {
-    return (
-      p.imageUrl ||
-      'https://dummyimage.com/600x400/eeeeee/111111&text=TechReturns'
-    );
+    return getProductMainImage(p);
+  }
+
+  addToCart(p: Product) {
+    this.cart.add({
+      productId: p.id,
+      title: p.title,
+      price: Number(p.price),
+      stock: Number(p.stock),
+      imageUrl: getProductMainImage(p),
+    });
+
+    this.addedProductId = p.id;
+    setTimeout(() => {
+      if (this.addedProductId === p.id) {
+        this.addedProductId = null;
+      }
+    }, 1800);
   }
 }

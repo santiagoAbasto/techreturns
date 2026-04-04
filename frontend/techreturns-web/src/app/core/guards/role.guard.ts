@@ -8,23 +8,27 @@ export const roleGuard =
     const auth = inject(AuthService);
     const router = inject(Router);
 
-    // ⏳ esperar hydrate
-    if (!auth.isHydrated) {
-      return true;
+    // 🔑 Primero: autenticación por TOKEN
+    if (!auth.isAuthenticated()) {
+      return router.parseUrl(
+        `/login?returnUrl=${encodeURIComponent(state.url)}`
+      );
     }
 
-    // ❌ no autenticado
-    if (!auth.user) {
-      router.navigate(['/login'], {
-        queryParams: { returnUrl: state.url },
-      });
-      return false;
+    // ⚠️ El user puede no estar aún (refresh)
+    const user = auth.user;
+    const role = user?.role ?? auth.getRoleFromToken();
+
+    if (!role) {
+      auth.logout(false);
+      return router.parseUrl(
+        `/login?returnUrl=${encodeURIComponent(state.url)}`
+      );
     }
 
-    // ❌ rol incorrecto
-    if (!allowedRoles.includes(auth.user.role)) {
-      router.navigate(['/forbidden']);
-      return false;
+    // ❌ Rol incorrecto
+    if (!allowedRoles.includes(role)) {
+      return router.parseUrl('/forbidden');
     }
 
     return true;

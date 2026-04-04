@@ -1,17 +1,12 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import {
-  Subject,
-  debounceTime,
-  distinctUntilChanged,
-  takeUntil,
-} from 'rxjs';
+import { forkJoin } from 'rxjs';
 
-import { AuthService } from '../../core/services/auth.service';
 import { ProductsService } from '../../core/services/products.service';
-import { CartService } from '../../core/cart/cart.service';
-import { ProductsResponse, Product } from '../../core/models/product.model';
+import { OrderAdminService } from '../../core/services/order-admin.service';
+import { Product } from '../../core/models/product.model';
+import { Order } from '../../core/models/order.model';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -20,128 +15,78 @@ import { ProductsResponse, Product } from '../../core/models/product.model';
   templateUrl: './admin-dashboard.html',
   styleUrls: ['./admin-dashboard.scss'],
 })
-export class AdminDashboard implements OnInit, OnDestroy {
-  /* =========================
-     SERVICES
-  ========================== */
-  private auth = inject(AuthService);
+export class AdminDashboard implements OnInit {
   private router = inject(Router);
-  private productsService = inject(ProductsService);
-  private cart = inject(CartService);
+  private productsApi = inject(ProductsService);
+  private ordersApi = inject(OrderAdminService);
 
-  /* =========================
-     STATE
-  ========================== */
-  user$ = this.auth.user$;
-
-  products: Product[] = [];
-  meta = {
-    page: 1,
-    limit: 12,
-    total: 0,
-    pages: 0,
+  loading = true;
+  error: string | null = null;
+  metrics = {
+    revenue: 0,
+    totalOrders: 0,
+    paidOrders: 0,
+    pendingOrders: 0,
+    totalProducts: 0,
+    activeProducts: 0,
+    lowStockProducts: 0,
+    avgOrderValue: 0,
   };
+  recentOrders: Order[] = [];
+  lowStockProductsList: Product[] = [];
 
-  /* =========================
-     SEARCH
-  ========================== */
-  private search$ = new Subject<string>();
-  private destroy$ = new Subject<void>();
-  searchValue = '';
-
-  /* =========================
-     LIFECYCLE
-  ========================== */
   ngOnInit() {
-    this.loadProducts();
+    forkJoin({
+      products: this.productsApi.getAdminProducts({ page: 1, limit: 200 }),
+      orders: this.ordersApi.getAllOrders(),
+    }).subscribe({
+      next: ({ products, orders }) => {
+        const normalizedOrders = (orders ?? []).map(order => ({
+          ...order,
+          subtotal: Number(order.subtotal),
+          tax: Number(order.tax),
+          discount: Number(order.discount),
+          total: Number(order.total),
+        }));
 
-    this.search$
-      .pipe(
-        debounceTime(400),
-        distinctUntilChanged(),
-        takeUntil(this.destroy$),
-      )
-      .subscribe(value => {
-        this.searchValue = value;
-        this.meta.page = 1;
-        this.loadProducts();
-      });
+        const paidOrders = normalizedOrders.filter(order => order.status === 'PAID');
+        const pendingOrders = normalizedOrders.filter(order => order.status === 'PENDING');
+        const items = products.items ?? [];
+        const activeProducts = items.filter(product => product.isActive !== false);
+        const lowStockProducts = items.filter(product => Number(product.stock) <= 5);
+        const revenue = paidOrders.reduce((sum, order) => sum + Number(order.total), 0);
+
+        this.metrics = {
+          revenue,
+          totalOrders: normalizedOrders.length,
+          paidOrders: paidOrders.length,
+          pendingOrders: pendingOrders.length,
+          totalProducts: items.length,
+          activeProducts: activeProducts.length,
+          lowStockProducts: lowStockProducts.length,
+          avgOrderValue: normalizedOrders.length ? revenue / Math.max(paidOrders.length, 1) : 0,
+        };
+
+        this.recentOrders = normalizedOrders.slice(0, 5);
+        this.lowStockProductsList = lowStockProducts.slice(0, 6);
+        this.loading = false;
+      },
+      error: () => {
+        this.error = 'Could not load admin metrics.';
+        this.loading = false;
+      },
+    });
   }
 
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
+  goProducts() {
+    this.router.navigate(['/admin/products']);
   }
 
-  /* =========================
-     AUTH
-  ========================== */
-  logout() {
-    this.auth.logout();
-    this.router.navigateByUrl('/login');
+  goOrders() {
+    this.router.navigate(['/admin/orders']);
   }
 
-  /* =========================
-     SEARCH
-  ========================== */
-  onSearch(value: string) {
-    this.search$.next(value.trim());
-  }
-
-  /* =========================
-     PRODUCTS
-  ========================== */
-  loadProducts() {
-    this.productsService
-      .getProducts({
-        q: this.searchValue || undefined,
-        page: this.meta.page,
-        limit: this.meta.limit,
-      })
-      .subscribe({
-        next: (res: ProductsResponse) => {
-          this.products = res.items;
-          this.meta = res.meta;
-        },
-        error: () => {
-          this.products = [];
-          this.meta = {
-            ...this.meta,
-            total: 0,
-            pages: 0,
-          };
-        },
-      });
-  }
-
-  prevPage() {
-    if (this.meta.page > 1) {
-      this.meta.page--;
-      this.loadProducts();
-    }
-  }
-
-  nextPage() {
-    if (this.meta.page < this.meta.pages) {
-      this.meta.page++;
-      this.loadProducts();
-    }
-  }
-
-  /* =========================
-     🛒 CART — ALINEADO
-  ========================== */
-  addToCart(p: Product) {
-    try {
-      this.cart.add({
-        productId: p.id, // ✅ CLAVE
-        title: p.title,
-        price: Number(p.price),
-        stock: Number(p.stock),
-        imageUrl: p.imageUrl,
-      });
-    } catch (e: any) {
-      alert(e?.message || 'No se pudo agregar al carrito');
-    }
+  orderTotal(order: Order): string {
+    return Number(order.total).toFixed(2);
   }
 }

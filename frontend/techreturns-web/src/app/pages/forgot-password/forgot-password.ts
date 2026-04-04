@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-forgot-password',
@@ -38,7 +39,7 @@ export class ForgotPassword {
     this.loading = true;
 
     this.http
-      .post('http://localhost:3000/auth/forgot-password', { email })
+      .post(`${environment.apiUrl}/auth/forgot-password`, { email })
       .subscribe({
         next: () => {
           this.loading = false;
@@ -57,5 +58,12 @@ export class ForgotPassword {
   }
   goToLogin() {
     this.router.navigate(['/login']);
+  }
+
+  goToReset() {
+    const email = this.form.getRawValue().email?.trim();
+    this.router.navigate(['/reset-password'], {
+      queryParams: email ? { email } : undefined,
+    });
   }
 }

@@ -1,98 +1,97 @@
-<section class="cart-page">
-  <h1>🛒 Tu carrito</h1>
+<section class="cart-page" *ngIf="cart$ | async as items">
+  <section class="auth-gate" *ngIf="!isAuthenticated">
+    <span class="eyebrow">Sign in required</span>
+    <h1>Sign in to access your cart</h1>
+    <p>
+      For account security, your active cart is only available while you are logged in.
+      Start a secure session to review items and continue to checkout.
+    </p>
 
-  <ng-container *ngIf="cart$ | async as items">
-    <!-- ================= EMPTY ================= -->
-    <div *ngIf="!items.length" class="empty">
-      <p>Tu carrito está vacío</p>
-      <a routerLink="/">Volver al catálogo</a>
+    <div class="auth-actions">
+      <button class="checkout" type="button" (click)="goLogin()">Sign in to continue</button>
+      <a routerLink="/" class="continue primary">Back to catalog</a>
     </div>
+  </section>
 
-    <!-- ================= CONTENT ================= -->
-    <div *ngIf="items.length" class="grid">
+  <ng-container *ngIf="isAuthenticated">
+  <header class="page-head">
+    <div>
+      <span class="eyebrow">Cart</span>
+      <h1>Review your order</h1>
+      <p>{{ itemsCount }} items selected for checkout</p>
+    </div>
+    <a routerLink="/" class="continue">Continue shopping</a>
+  </header>
 
-      <!-- ========== ITEMS LIST ========== -->
-      <div class="items">
+  <ng-container *ngIf="items.length; else emptyCart">
+    <div class="grid">
+      <section class="items-panel">
         <article class="item" *ngFor="let it of items">
-          <img [src]="img(it)" />
+          <div class="thumb">
+            <img [src]="img(it)" [alt]="it.title" />
+          </div>
 
-          <div class="info">
+          <div class="details">
             <h3>{{ it.title }}</h3>
-            <p class="price">{{ fmt(it.price) }}</p>
+            <p class="price-line">{{ fmt(it.price) }} each</p>
+            <p class="stock" *ngIf="it.stock">Stock available: {{ it.stock }}</p>
 
             <div class="qty">
-              <button (click)="dec(it.productId, it.quantity)">−</button>
+              <button type="button" (click)="dec(it.productId)">−</button>
               <span>{{ it.quantity }}</span>
-              <button (click)="inc(it.productId, it.quantity)">+</button>
+              <button type="button" (click)="inc(it.productId)">+</button>
             </div>
+
+            <button class="remove" type="button" (click)="remove(it.productId)">
+              Remove
+            </button>
           </div>
 
-          <div class="line-total">
-            <span>{{ fmt(lineTotal(it)) }}</span>
-            <button class="remove" (click)="remove(it.productId)">✕</button>
-          </div>
+          <strong class="line-total">{{ fmt(lineTotal(it)) }}</strong>
         </article>
-      </div>
+      </section>
 
-      <!-- ========== SUMMARY (AMAZON STYLE) ========== -->
-      <aside class="summary">
-        <h2>Resumen del pedido</h2>
-
-        <div class="row">
-          <span>Productos ({{ itemsCount }}):</span>
-          <span>{{ fmt(subtotal) }}</span>
-        </div>
+      <aside class="summary-card">
+        <h2>Order summary</h2>
 
         <div class="row">
-          <span>Envío y manejo:</span>
-          <span>
-            {{ shipping === 0 ? 'Included' : fmt(shipping) }}
-          </span>
+          <span>Subtotal</span>
+          <strong>{{ fmt(subtotal) }}</strong>
         </div>
 
-        <!-- FREE SHIPPING BADGE -->
-        <div class="free-shipping" *ngIf="subtotal >= 200">
-          ✔ Envío gratis por compras mayores a $200
+        <div class="row">
+          <span>Shipping</span>
+          <strong>{{ shipping === 0 ? 'Free or calculated at checkout' : fmt(shipping) }}</strong>
         </div>
 
-        <!-- TAX NOTICE -->
-        <div class="row tax-hint">
-          <span>Impuestos:</span>
-          <span class="muted">Calculados al finalizar la compra</span>
+        <div class="row note">
+          <span>Taxes</span>
+          <span>Calculated by Stripe</span>
         </div>
 
-        <hr />
+        <div class="divider"></div>
 
         <div class="row total">
-          <strong>Total estimado:</strong>
+          <span>Estimated total</span>
           <strong>{{ fmt(estimatedTotal) }}</strong>
         </div>
 
-        <!-- Address -->
-        <button class="address-btn" (click)="showAddressModal = true">
-          {{ address ? 'Cambiar dirección' : 'Agregar dirección' }}
-        </button>
-
-        <!-- Checkout -->
-        <button
-          class="checkout"
-          [disabled]="!address"
-          (click)="goCheckout()"
-        >
-          Entregar a esta dirección
-        </button>
+        <button class="checkout" (click)="goCheckout()">Proceed to checkout</button>
+        <button class="clear" type="button" (click)="clear()">Clear cart</button>
 
         <p class="hint">
-          El total final (incluyendo impuestos) se calculará al confirmar el pago.
+          Free shipping applies automatically when eligible. Final total is confirmed securely during payment.
         </p>
       </aside>
     </div>
   </ng-container>
 
-  <!-- ========== ADDRESS MODAL ========== -->
-  <app-address-modal
-    *ngIf="showAddressModal"
-    (close)="showAddressModal = false"
-    (save)="onAddressSaved($event)"
-  />
+  <ng-template #emptyCart>
+    <section class="empty-card">
+      <h2>Your cart is empty</h2>
+      <p>Add products from the catalog to start a faster checkout flow.</p>
+      <a routerLink="/" class="continue primary">Browse products</a>
+    </section>
+  </ng-template>
+  </ng-container>
 </section>

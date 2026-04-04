@@ -5,7 +5,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import * as bcrypt from 'bcrypt';
-import { randomBytes, createHash } from 'crypto';
+import { createHash } from 'crypto';
 
 @Injectable()
 export class PasswordResetService {
@@ -24,8 +24,8 @@ export class PasswordResetService {
      TOKEN HELPERS
      ===================================================== */
   private generateToken(): string {
-    // 256 bits de entropía
-    return randomBytes(32).toString('hex');
+    // Codigo numerico facil de ingresar desde el correo.
+    return String(Math.floor(100000 + Math.random() * 900000));
   }
 
   private hashToken(token: string): string {
@@ -75,7 +75,7 @@ export class PasswordResetService {
 
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
 
-    await this.mail.sendResetPasswordEmail(user.email, resetUrl);
+    await this.mail.sendResetPasswordEmail(user.email, resetUrl, token);
 
     return {
       message:

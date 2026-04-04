@@ -1,4 +1,11 @@
-import { IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsBoolean,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateProductDto {
   @IsString()
@@ -8,10 +15,12 @@ export class CreateProductDto {
   @IsString()
   description?: string;
 
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   price: number;
 
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   stock: number;
@@ -20,6 +29,6 @@ export class CreateProductDto {
   sku: string;
 
   @IsOptional()
-  @IsString()
-  imageUrl?: string;
+  @IsBoolean()
+  isActive?: boolean;
 }

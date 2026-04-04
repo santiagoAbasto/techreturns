@@ -1,0 +1,48 @@
+services:
+  # =========================
+  # DATABASE
+  # =========================
+  db:
+    image: postgres:15
+    container_name: techreturns-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: techreturns
+      POSTGRES_USER: techreturns
+      POSTGRES_PASSWORD: techreturns123
+    ports:
+      - "5432:5432" # opcional (pgAdmin / acceso local)
+    volumes:
+      - techreturns_pgdata:/var/lib/postgresql/data
+    networks:
+      - techreturns_net
+
+  # =========================
+  # PGADMIN
+  # =========================
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: techreturns-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@techreturns.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - techreturns_net
+
+# =========================
+# VOLUMES
+# =========================
+volumes:
+  techreturns_pgdata:
+
+# =========================
+# NETWORK
+# =========================
+networks:
+  techreturns_net:
+    driver: bridge

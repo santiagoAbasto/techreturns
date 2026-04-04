@@ -1,94 +1,123 @@
 <div class="page">
-  <div class="card">
+  <div class="auth-layout">
+    <section class="intro-panel">
+      <span class="eyebrow">Account creation</span>
+      <h1>Create your TechReturns account</h1>
+      <p>
+        Save order history, receive shipping updates, manage returns and move
+        through checkout faster on every future purchase.
+      </p>
 
-    <!-- BRAND -->
-    <div class="brand">
-      <div class="logo">TR</div>
-      <h1>Crear cuenta</h1>
-      <p>Registrate para continuar tu compra</p>
-    </div>
+      <div class="benefits">
+        <article class="benefit-card">
+          <strong>Faster checkout</strong>
+          <span>Keep your order flow consistent from catalog to payment.</span>
+        </article>
+        <article class="benefit-card">
+          <strong>Order visibility</strong>
+          <span>Track purchases, invoices and fulfillment from one account.</span>
+        </article>
+        <article class="benefit-card">
+          <strong>Email recovery</strong>
+          <span>Recover access using a secure verification code from your inbox.</span>
+        </article>
+      </div>
+    </section>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="form">
-
-      <!-- FULL NAME -->
-      <div class="field">
-        <label>Nombre completo</label>
-        <input
-          type="text"
-          formControlName="fullName"
-          placeholder="Juan Pérez"
-          [class.invalid]="f.fullName.touched && f.fullName.invalid"
-        />
-        <small class="hint" *ngIf="f.fullName.touched && f.fullName.invalid">
-          Ingresá tu nombre completo (mínimo 3 caracteres).
-        </small>
+    <section class="card">
+      <div class="brand">
+        <div class="logo">TR</div>
+        <h2>Create account</h2>
+        <p>Join the storefront and start shopping with a saved account</p>
       </div>
 
-      <!-- EMAIL -->
-      <div class="field">
-        <label>Email</label>
-        <input
-          type="email"
-          formControlName="email"
-          placeholder="tu@email.com"
-          [class.invalid]="f.email.touched && f.email.invalid"
-        />
-        <small class="hint" *ngIf="f.email.touched && f.email.invalid">
-          Ingresá un email válido.
-        </small>
-      </div>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <div class="field">
+          <label>Full name</label>
+          <input
+            type="text"
+            formControlName="fullName"
+            placeholder="Jordan Alvarez"
+            autocomplete="name"
+            [class.invalid]="f.fullName.touched && f.fullName.invalid"
+          />
+          <small class="hint" *ngIf="f.fullName.touched && f.fullName.invalid">
+            Enter your full name with at least 3 characters.
+          </small>
+        </div>
 
-      <!-- PASSWORD -->
-      <div class="field">
-        <label>Contraseña</label>
-        <input
-          type="password"
-          formControlName="password"
-          placeholder="••••••••"
-          autocomplete="new-password"
-          [class.invalid]="f.password.touched && f.password.invalid"
-        />
+        <div class="field">
+          <label>Email</label>
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            [class.invalid]="f.email.touched && f.email.invalid"
+          />
+          <small class="hint" *ngIf="f.email.touched && f.email.invalid">
+            Enter a valid email address.
+          </small>
+        </div>
 
-        <small class="hint" *ngIf="f.password.touched && f.password.invalid">
-          Mínimo 8 caracteres, con 1 mayúscula, 1 minúscula y 1 número.
-        </small>
-      </div>
+        <div class="field">
+          <label>Password</label>
+          <input
+            type="password"
+            formControlName="password"
+            placeholder="Create a strong password"
+            autocomplete="new-password"
+            [class.invalid]="f.password.touched && f.password.invalid"
+          />
 
-      <!-- CONFIRM -->
-      <div class="field">
-        <label>Confirmar contraseña</label>
-        <input
-          type="password"
-          formControlName="confirmPassword"
-          placeholder="••••••••"
-          autocomplete="new-password"
-          [class.invalid]="(f.confirmPassword.touched && f.confirmPassword.invalid) || mismatch"
-        />
+          <div class="rules">
+            <span>8+ characters</span>
+            <span>Upper + lower case</span>
+            <span>At least 1 number</span>
+          </div>
 
-        <small class="hint" *ngIf="mismatch && f.confirmPassword.touched">
-          Las contraseñas no coinciden.
-        </small>
-      </div>
+          <small class="hint" *ngIf="f.password.touched && f.password.invalid">
+            Use at least 8 characters with uppercase, lowercase and one number.
+          </small>
+        </div>
 
-      <!-- ERROR -->
-      <div class="error" *ngIf="errorMsg">
-        {{ errorMsg }}
-      </div>
+        <div class="field">
+          <label>Confirm password</label>
+          <input
+            type="password"
+            formControlName="confirmPassword"
+            placeholder="Re-enter your password"
+            autocomplete="new-password"
+            [class.invalid]="(f.confirmPassword.touched && f.confirmPassword.invalid) || mismatch"
+          />
 
-      <!-- BUTTON -->
-      <button class="btn" type="submit" [disabled]="loading">
-        <span *ngIf="!loading">Crear cuenta</span>
-        <span *ngIf="loading">Creando cuenta…</span>
-      </button>
+          <small class="hint" *ngIf="mismatch && f.confirmPassword.touched">
+            Passwords do not match.
+          </small>
+        </div>
 
-      <!-- FOOTER -->
-      <div class="footer">
-        <p>¿Ya tenés cuenta?</p>
-        <a class="link" routerLink="/login">Iniciar sesión</a>
+        <div class="trust-strip">
+          <span>Protected sign-in</span>
+          <span>Secure orders</span>
+          <span>Email code recovery</span>
+        </div>
 
-        <p class="legal">© TechReturns · Plataforma segura</p>
-      </div>
+        <div class="error" *ngIf="errorMsg">
+          {{ errorMsg }}
+        </div>
 
-    </form>
+        <button class="btn" type="submit" [disabled]="loading">
+          <span *ngIf="!loading">Create account</span>
+          <span *ngIf="loading">Creating account…</span>
+        </button>
+
+        <div class="footer">
+          <p>Already have an account?</p>
+          <a class="link" routerLink="/login">Sign in</a>
+
+          <p class="legal">Your account uses the same protected recovery flow as checkout and orders.</p>
+        </div>
+      </form>
+    </section>
   </div>
 </div>

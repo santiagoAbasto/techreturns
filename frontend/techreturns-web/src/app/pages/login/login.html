@@ -1,79 +1,111 @@
 <div class="auth-container">
-  <div class="auth-card">
-    <div class="brand-section">
-      <div class="logo-badge">TR</div>
-      <h1>TechReturns</h1>
-      <p class="subtitle">Acceso seguro a la plataforma</p>
-    </div>
+  <div class="auth-layout">
+    <section class="auth-showcase">
+      <span class="eyebrow">Refurbished commerce</span>
+      <h1>Sign in and pick up where you left off</h1>
+      <p>
+        Review past orders, continue checkout, manage your account and keep every
+        purchase in one secure workspace.
+      </p>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
-      
-      <div class="alert success-alert" *ngIf="successMsg">
-        <i class="icon-check"></i> {{ successMsg }}
+      <div class="showcase-grid">
+        <article class="showcase-card">
+          <strong>Fast order tracking</strong>
+          <span>Open invoices, statuses and shipping updates in seconds.</span>
+        </article>
+        <article class="showcase-card">
+          <strong>Email code recovery</strong>
+          <span>Reset access with a verification code sent to your inbox.</span>
+        </article>
+        <article class="showcase-card">
+          <strong>Protected checkout</strong>
+          <span>Secure Stripe payments and saved order history across devices.</span>
+        </article>
       </div>
-      <div class="alert error-alert" *ngIf="errorMsg">
-        <i class="icon-warning"></i> {{ errorMsg }}
+    </section>
+
+    <section class="auth-card">
+      <div class="brand-section">
+        <div class="logo-badge">TR</div>
+        <h2>Welcome back</h2>
+        <p class="subtitle">Secure access to your TechReturns account</p>
       </div>
 
-      <div class="form-group">
-        <label for="email">Email corporativo</label>
-        <div class="input-wrapper">
-          <input
-            id="email"
-            type="email"
-            formControlName="email"
-            placeholder="admin@techreturns.com"
-            [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
-          />
+      <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+        <div class="alert success-alert" *ngIf="successMsg">
+          {{ successMsg }}
         </div>
-        <span class="error-text" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
-          Ingresá un email válido.
-        </span>
-      </div>
-
-      <div class="form-group">
-        <div class="label-row">
-          <label for="password">Contraseña</label>
-          <button type="button" class="link-btn sm" (click)="goToForgotPassword()">¿Olvidaste tu contraseña?</button>
+        <div class="alert error-alert" *ngIf="errorMsg">
+          {{ errorMsg }}
         </div>
-        <div class="input-wrapper">
-          <input
-            id="password"
-            type="password"
-            formControlName="password"
-            placeholder="••••••••"
-            [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
-          />
-        </div>
-        
-        <div class="security-info">
-          <p><span class="lock-icon">🔐</span> Seguridad de grado bancario activa</p>
-        </div>
-      </div>
 
-      <button class="primary-btn" type="submit" [disabled]="loading || form.invalid">
-        <span *ngIf="!loading">Ingresar al sistema</span>
-        <span *ngIf="loading" class="loader">Verificando...</span>
-      </button>
-
-      <div class="divider">
-        <span>¿Nuevo en TechReturns?</span>
-      </div>
-      
-      <button type="button" class="secondary-btn" (click)="goToRegister()">
-        Crear tu cuenta corporativa
-      </button>
-
-      <footer class="auth-footer">
-        <div class="demo-box">
-          <p class="demo-title">Accesos de prueba</p>
-          <div class="demo-grid">
-            <span><b>Admin:</b> admin@techreturns.com</span>
-            <span><b>User:</b> user@techreturns.com</span>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <div class="input-wrapper">
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="user@techreturns.com"
+              autocomplete="email"
+              [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
+            />
           </div>
+          <span class="error-text" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
+            Enter a valid email address.
+          </span>
         </div>
-        <p class="legal-text">© 2026 TechReturns · Encriptación SSL de 256 bits</p>
-      </footer>
-    </form>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="password">Password</label>
+            <button type="button" class="link-btn sm" (click)="goToForgotPassword()">Forgot password?</button>
+          </div>
+          <div class="input-wrapper">
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
+            />
+          </div>
+          <span class="error-text" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+            Enter your password to continue.
+          </span>
+        </div>
+
+        <div class="security-strip">
+          <span>Encrypted session</span>
+          <span>24/7 support</span>
+          <span>Email recovery</span>
+        </div>
+
+        <button class="primary-btn" type="submit" [disabled]="loading || form.invalid">
+          <span *ngIf="!loading">Sign in</span>
+          <span *ngIf="loading" class="loader">Checking access…</span>
+        </button>
+
+        <div class="divider">
+          <span>New to TechReturns?</span>
+        </div>
+
+        <button type="button" class="secondary-btn" (click)="goToRegister()">
+          Create account
+        </button>
+
+        <footer class="auth-footer">
+          <div class="demo-box">
+            <p class="demo-title">Demo accounts</p>
+            <div class="demo-grid">
+              <span><b>Admin:</b> admin@techreturns.com</span>
+              <span><b>User:</b> user@techreturns.com</span>
+            </div>
+          </div>
+          <p class="legal-text">Protected by TechReturns account security and 256-bit transport encryption.</p>
+        </footer>
+      </form>
+    </section>
   </div>
 </div>

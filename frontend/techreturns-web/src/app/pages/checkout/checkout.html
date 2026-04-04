@@ -1,45 +1,35 @@
 <div class="checkout-page">
   <div class="checkout-container">
+    <div class="heading">
+      <div>
+        <span class="eyebrow">Secure checkout</span>
+        <h1>Confirm your order before payment</h1>
+        <p>Stripe will calculate taxes and the final shipping amount based on your address.</p>
+      </div>
+    </div>
 
-    <h1>Checkout</h1>
-
-    <!-- ALERTA -->
     <div class="alert error" *ngIf="error">
       {{ error }}
     </div>
 
-    <!-- CLIENTE -->
     <section class="card" *ngIf="user$ | async as user">
       <h3>Customer</h3>
       <p><strong>Email:</strong> {{ user.email }}</p>
+      <p class="muted">Your order history and invoice will remain linked to this account.</p>
     </section>
 
-    <!-- DIRECCIÓN -->
-    <section class="card" *ngIf="address">
-      <h3>Shipping address</h3>
-      <p><strong>{{ address.fullName }}</strong></p>
-      <p>{{ address.street }} {{ address.extra }}</p>
-      <p>{{ address.city }}, {{ address.state }} {{ address.zip }}</p>
-      <p>{{ address.country }}</p>
-      <p><strong>Phone:</strong> {{ address.phone }}</p>
-    </section>
-
-    <!-- ITEMS -->
     <section class="card" *ngIf="cart$ | async as items">
       <h3>Order summary</h3>
 
       <article class="item" *ngFor="let it of items">
-        <div class="left">
-          <span class="title">{{ it.title }}</span>
-          <span class="qty">Qty: {{ it.quantity }}</span>
+        <div>
+          <strong>{{ it.title }}</strong>
+          <div class="qty">Qty: {{ it.quantity }}</div>
         </div>
-        <div class="right">
-          $ {{ (it.price * it.quantity).toFixed(2) }}
-        </div>
+        <strong>$ {{ (it.price * it.quantity).toFixed(2) }}</strong>
       </article>
     </section>
 
-    <!-- TOTALES -->
     <section class="card total">
       <div class="row">
         <span>Subtotal</span>
@@ -53,23 +43,24 @@
         </strong>
       </div>
 
-      <div class="row total-row">
+      <div class="row">
         <strong>Total (estimated)</strong>
         <strong>$ {{ estimatedTotal.toFixed(2) }}</strong>
       </div>
 
       <p class="muted">
-        Taxes and final total will be calculated securely by Stripe before payment.
+        Taxes and final total will be calculated securely by Stripe based on your address.
       </p>
     </section>
 
-    <!-- CONFIRM -->
-    <button
-      class="btn-primary"
-      (click)="confirm()"
-      [disabled]="loading"
-    >
-      {{ loading ? 'Redirecting to payment…' : 'Proceed to payment' }}
+    <section class="card promise">
+      <div class="promise-item">Encrypted payment handled by Stripe</div>
+      <div class="promise-item">Free shipping on orders above $200</div>
+      <div class="promise-item">Order status tracked from your account</div>
+    </section>
+
+    <button class="btn-primary" (click)="confirm()" [disabled]="loading">
+      {{ loading ? 'Redirecting…' : 'Proceed to payment' }}
     </button>
 
   </div>

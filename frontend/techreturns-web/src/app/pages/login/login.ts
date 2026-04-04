@@ -78,7 +78,7 @@ export class Login implements OnInit {
           if (res.user.role === 'ADMIN') {
             this.router.navigateByUrl('/admin');
           } else {
-            this.router.navigateByUrl('/dashboard');
+            this.router.navigateByUrl('/');
           }
         },
         error: (err) => {

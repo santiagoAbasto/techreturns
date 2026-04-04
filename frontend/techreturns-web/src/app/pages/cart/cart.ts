@@ -1,20 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-
 import { CartService, CartItem } from '../../core/cart/cart.service';
-import { Address } from '../../core/cart/address.model';
-import { AddressModalComponent } from './address-modal.component';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterModule, AddressModalComponent],
+  imports: [CommonModule, RouterModule],
   templateUrl: './cart.html',
   styleUrls: ['./cart.scss'],
 })
 export class CartPage {
   private cart = inject(CartService);
+  private auth = inject(AuthService);
   private router = inject(Router);
 
   cart$ = this.cart.cart$;
@@ -22,17 +21,15 @@ export class CartPage {
   readonly SHIPPING_STANDARD = 15;
   readonly FREE_SHIPPING_MIN = 200;
 
-  showAddressModal = false;
-  address: Address | null = this.cart.addressSnapshot;
+  get isAuthenticated(): boolean {
+    return this.auth.isAuthenticated();
+  }
 
   /* ======================
    * HELPERS
    * ====================== */
   img(it: CartItem) {
-    return (
-      it.imageUrl ||
-      'https://dummyimage.com/600x400/eeeeee/111111&text=TechReturns'
-    );
+    return it.imageUrl || 'https://dummyimage.com/600x400/eeeeee/111111&text=TechReturns';
   }
 
   fmt(n: number) {
@@ -60,10 +57,6 @@ export class CartPage {
     return this.SHIPPING_STANDARD;
   }
 
-  /**
-   * ⚠️ SOLO ESTIMADO
-   * Stripe calculará el tax real en checkout
-   */
   get estimatedTotal(): number {
     return this.subtotal + this.shipping;
   }
@@ -71,14 +64,12 @@ export class CartPage {
   /* ======================
    * CART ACTIONS
    * ====================== */
-  inc(productId: string, qty: number) {
-    this.cart.setQty(productId, qty + 1);
+  inc(productId: string) {
+    this.cart.inc(productId);
   }
 
-  dec(productId: string, qty: number) {
-    const next = qty - 1;
-    if (next <= 0) this.cart.remove(productId);
-    else this.cart.setQty(productId, next);
+  dec(productId: string) {
+    this.cart.dec(productId);
   }
 
   remove(productId: string) {
@@ -90,21 +81,23 @@ export class CartPage {
   }
 
   /* ======================
-   * ADDRESS
-   * ====================== */
-  onAddressSaved(addr: Address) {
-    this.address = addr;
-    this.cart.setAddress(addr);
-    this.showAddressModal = false;
-  }
-
-  /* ======================
    * CHECKOUT
    * ====================== */
   goCheckout() {
-    if (!this.cart.snapshot.length) return;
-    if (!this.address) return;
+    if (!this.isAuthenticated) {
+      this.router.navigate(['/login'], {
+        queryParams: { returnUrl: '/cart' },
+      });
+      return;
+    }
 
+    if (!this.cart.snapshot.length) return;
     this.router.navigate(['/checkout']);
+  }
+
+  goLogin() {
+    this.router.navigate(['/login'], {
+      queryParams: { returnUrl: '/cart' },
+    });
   }
 }

@@ -83,8 +83,7 @@ export class Register {
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: () => {
-          // ✅ REGISTRO OK → IR DIRECTO AL CATÁLOGO
-          this.router.navigateByUrl('/');
+          this.router.navigateByUrl('/login');
         },
         error: (err: any) => {
           const msg =
