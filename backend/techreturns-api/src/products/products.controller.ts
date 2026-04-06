@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -14,6 +15,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
+import { randomUUID } from 'crypto';
 
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -21,6 +23,15 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
 @Controller('products')
 export class ProductsController {
@@ -119,11 +130,32 @@ export class ProductsController {
   @Post(':id/images')
   @UseInterceptors(
     FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_IMAGE_SIZE_BYTES,
+      },
+      fileFilter: (_, file, cb) => {
+        const extension = extname(file.originalname).toLowerCase();
+        const mimeType = file.mimetype.toLowerCase();
+
+        if (
+          !ALLOWED_IMAGE_MIME_TYPES.has(mimeType) ||
+          !ALLOWED_IMAGE_EXTENSIONS.has(extension)
+        ) {
+          return cb(
+            new BadRequestException(
+              'Solo se permiten imagenes JPG, PNG o WEBP de hasta 5 MB.',
+            ),
+            false,
+          );
+        }
+
+        return cb(null, true);
+      },
       storage: diskStorage({
         destination: './uploads/products',
         filename: (_, file, cb) => {
-          const unique = `${Date.now()}-${Math.random() * 1e9}`;
-          cb(null, unique + extname(file.originalname));
+          const extension = extname(file.originalname).toLowerCase();
+          cb(null, `${randomUUID()}${extension}`);
         },
       }),
     }),

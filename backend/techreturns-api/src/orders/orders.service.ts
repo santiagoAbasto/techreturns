@@ -276,7 +276,18 @@ export class OrdersService {
       const order = await this.prisma.order.findUnique({
         where: { id: orderId },
         include: {
-          items: true,
+          items: {
+            include: {
+              product: {
+                include: {
+                  images: {
+                    orderBy: { createdAt: 'asc' },
+                    take: 1,
+                  },
+                },
+              },
+            },
+          },
           user: { select: { name: true, email: true } },
         },
       });
@@ -301,6 +312,47 @@ export class OrdersService {
       };
 
       const shipping = order.shippingAddress as ShippingAddress | null;
+      const logoBase64 = LOGO_BASE64.trim();
+
+      let paymentBrand = 'Card';
+      let paymentLast4 = '----';
+      let paymentExpiry = '';
+      let billingName = order.user.name ?? shipping?.fullName ?? 'Card holder';
+
+      if (order.checkoutSessionId) {
+        try {
+          const session = await this.stripe.stripe.checkout.sessions.retrieve(
+            order.checkoutSessionId,
+            {
+              expand: ['payment_intent.payment_method'],
+            },
+          );
+
+          billingName = session.customer_details?.name ?? billingName;
+
+          const paymentIntent = session.payment_intent;
+          if (paymentIntent && typeof paymentIntent !== 'string') {
+            const paymentMethod = paymentIntent.payment_method;
+            if (
+              paymentMethod &&
+              typeof paymentMethod !== 'string' &&
+              paymentMethod.type === 'card' &&
+              paymentMethod.card
+            ) {
+              paymentBrand = paymentMethod.card.brand
+                ? paymentMethod.card.brand.charAt(0).toUpperCase() +
+                  paymentMethod.card.brand.slice(1)
+                : 'Card';
+              paymentLast4 = paymentMethod.card.last4 ?? '----';
+              if (paymentMethod.card.exp_month && paymentMethod.card.exp_year) {
+                paymentExpiry = `${String(paymentMethod.card.exp_month).padStart(2, '0')}/${String(paymentMethod.card.exp_year).slice(-2)}`;
+              }
+            }
+          }
+        } catch (error) {
+          console.warn('⚠️ Could not enrich invoice with Stripe payment details');
+        }
+      }
 
       /* =========================
          FINANCIALS
@@ -348,7 +400,7 @@ export class OrdersService {
       const shippingLabel = shippingAmount === 0 ? '$0.00' : money(shippingAmount);
 
       const deliveredLabel =
-        order.status === OrderStatus.PAID ? 'Delivered' : 'Order Items';
+        order.status === OrderStatus.PAID ? 'Items and fulfillment' : 'Order Items';
 
       /* =========================
          HTML
@@ -362,95 +414,250 @@ export class OrdersService {
 
 <style>
 :root{
-  --text:#111;
-  --muted:#555;
-  --border:#d5d9d9;
-  --link:#007185;
+  --text:#18202a;
+  --muted:#687381;
+  --border:#dde4ea;
+  --surface:#f5f7fa;
+  --surface-strong:#eef3f8;
+  --brand:#111827;
 }
 
 *{ box-sizing:border-box; }
 
 body{
   margin:0;
-  padding:26px 34px;
+  padding:24px;
   font-family: Arial, Helvetica, sans-serif;
   color:var(--text);
-  font-size:12.5px;
+  font-size:12px;
+  background:#edf2f7;
+}
+
+.page{
+  width:100%;
+  max-width:790px;
+  margin:0 auto;
   background:#fff;
-}
-
-h1{
-  font-size:34px;
-  margin:14px 0 10px;
-  font-weight:700;
-}
-
-.card{
   border:1px solid var(--border);
-  border-radius:10px;
+  border-radius:28px;
   overflow:hidden;
+  box-shadow:0 18px 42px rgba(15,23,42,.10);
 }
 
-.summary-grid{
-  display:grid;
-  grid-template-columns:1.2fr 1.2fr 1fr;
-  gap:24px;
-  padding:16px 18px;
+.header{
+  padding:28px 30px 22px;
+  background:
+    radial-gradient(circle at top right, rgba(255,214,90,.28), transparent 28%),
+    linear-gradient(180deg, #ffffff 0%, #fbfcfd 100%);
+  border-bottom:1px solid var(--border);
 }
 
-.block-title{
-  font-weight:700;
-  font-size:14px;
-  margin-bottom:8px;
-}
-
-.addr p{ margin:0; line-height:1.45; }
-.addr .name{ font-weight:700; }
-
-.totals .line{
+.topbar{
   display:flex;
   justify-content:space-between;
-  padding:2px 0;
+  align-items:flex-start;
+  gap:20px;
 }
 
-.totals .bold{
-  font-weight:700;
-  border-top:1px solid var(--border);
-  padding-top:8px;
+.brand{
+  display:flex;
+  align-items:center;
+  gap:14px;
 }
 
-.delivered{
-  margin-top:16px;
-d;
+.brand-badge{
+  width:92px;
+  height:56px;
+  border-radius:16px;
   border:1px solid var(--border);
-  border-radius:10px;
-}
-
-.items-wrap{
-  padding:14px 16px 16px;
-}
-
-.item{
-  display:grid;
-  grid-template-columns:140px 1fr 110px;
-  gap:18px;
-  padding:14px 0;
-}
-
-.item + .item{
-  border-top:1px solid #eee;
-}
-
-/* 🖼️ IMAGEN GRANDE */
-.thumb{
-  width:120px;
-  height:120px;
-  border:1px solid #e3e6e6;
-  border-radius:8px;
   background:#fff;
   display:flex;
   align-items:center;
   justify-content:center;
+  overflow:hidden;
+  padding:8px 10px;
+}
+
+.brand-badge img{
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+
+.kicker,
+.section-label{
+  display:inline-flex;
+  align-items:center;
+  min-height:24px;
+  padding:0 8px;
+  border-radius:999px;
+  background:var(--brand);
+  color:#fff;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+.brand-copy h1{
+  font-size:28px;
+  line-height:1.02;
+  margin:10px 0 6px;
+  letter-spacing:-.03em;
+}
+
+.brand-copy p,
+.section-header p,
+.addr p,
+.payment-note,
+.meta,
+.note-card p{
+  margin:0;
+  color:var(--muted);
+  line-height:1.58;
+}
+
+.order-meta{
+  min-width:220px;
+  display:grid;
+  gap:10px;
+}
+
+.meta-card{
+  padding:14px 16px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.92);
+  border-radius:18px;
+}
+
+.meta-label{
+  display:block;
+  margin-bottom:4px;
+  color:var(--muted);
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  font-weight:700;
+}
+
+.meta-card strong{
+  font-size:15px;
+  font-weight:700;
+}
+
+.summary-grid{
+  display:grid;
+  grid-template-columns:1.15fr 1fr;
+  gap:18px;
+  padding:22px 30px 0;
+}
+
+.surface-card{
+  border:1px solid var(--border);
+  border-radius:22px;
+  background:#fff;
+  overflow:hidden;
+}
+
+.inner{
+  display:grid;
+  gap:14px;
+  padding:18px 18px 16px;
+}
+
+.block-title{
+  font-weight:700;
+  font-size:15px;
+  margin-bottom:8px;
+  letter-spacing:-.01em;
+}
+
+.mini-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+
+.pill{
+  display:inline-flex;
+  align-items:center;
+  min-height:30px;
+  padding:0 12px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+
+.pill.paid{ background:#dcfce7; color:#166534; }
+.pill.pending{ background:#fef3c7; color:#92400e; }
+.pill.cancelled{ background:#fee2e2; color:#991b1b; }
+.pill.shipped{ background:#dbeafe; color:#1d4ed8; }
+.pill.refunded{ background:#e0e7ff; color:#4338ca; }
+
+.addr .name,
+.payment-strong{
+  font-weight:700;
+  color:var(--text);
+}
+
+.totals .line{
+  display:flex;
+  justify-content:space-between;
+  padding:6px 0;
+  color:#374151;
+}
+
+.totals .bold{
+  font-weight:700;
+  color:var(--text);
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  margin-top:4px;
+}
+
+.body{
+  padding:18px 30px 30px;
+}
+
+.section-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:18px;
+  margin-bottom:14px;
+}
+
+.section-header h2{
+  margin:8px 0 0;
+  font-size:22px;
+  line-height:1.04;
+  letter-spacing:-.03em;
+}
+
+.item{
+  display:grid;
+  grid-template-columns:84px minmax(0,1fr) auto;
+  gap:16px;
+  padding:16px 0;
+  align-items:center;
+}
+
+.item + .item{
+  border-top:1px solid #eef2f4;
+}
+
+.thumb{
+  width:84px;
+  height:84px;
+  border:1px solid #e5e9ee;
+  border-radius:16px;
+  background:var(--surface-strong);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
 }
 
 .thumb img{
@@ -460,92 +667,187 @@ d;
 }
 
 .item-title{
-  font-size:14px;
-  font-weight:600;
+  font-size:15px;
+  font-weight:700;
   margin-bottom:6px;
-}
-
-.meta{
-  font-size:12px;
-  color:#444;
+  letter-spacing:-.01em;
 }
 
 .price{
   text-align:right;
-  font-size:14px;
+  font-size:15px;
+  font-weight:700;
   white-space:nowrap;
 }
 
+.support-grid{
+  display:grid;
+  grid-template-columns:1.1fr .9fr;
+  gap:18px;
+  margin-top:18px;
+}
+
+.note-card{
+  padding:18px;
+  border:1px solid var(--border);
+  border-radius:22px;
+  background:linear-gradient(180deg,#fbfcfd 0%, #f6f8fb 100%);
+}
+
+.note-card h3{
+  margin:10px 0 8px;
+  font-size:17px;
+  letter-spacing:-.02em;
+}
+
 .footer{
-  margin-top:30px;
+  margin-top:22px;
+  padding-top:16px;
+  border-top:1px solid #eef2f4;
   text-align:center;
-  color:#777;
+  color:#7b8794;
   font-size:11px;
 }
 </style>
 </head>
 
 <body>
-
-<h1>Order Summary</h1>
-
-<div class="card">
-  <div class="summary-grid">
-    <div class="addr">
-      <div class="block-title">Ship to</div>
-      <p class="name">${shipping?.fullName ?? order.user.name}</p>
-      <p>${shipping?.street ?? ''} ${shipping?.extra ?? ''}</p>
-      <p>${shipping?.city ?? ''}, ${shipping?.state ?? ''} ${shipping?.zip ?? ''}</p>
-      <p>${shipping?.country ?? ''}</p>
-    </div>
-
-    <div>
-      <div class="block-title">Payment method</div>
-      <p>Card ••••</p>
-      <p style="color:#555">Processed by Stripe</p>
-    </div>
-
-    <div class="totals">
-      <div class="block-title">Order Summary</div>
-      <div class="line"><span>Items:</span><span>${money(itemsSubtotal)}</span></div>
-      <div class="line"><span>Shipping:</span><span>${shippingLabel}</span></div>
-      ${discount > 0 ? `<div class="line"><span>Credit:</span><span>${negMoney(discount)}</span></div>` : ''}
-      <div class="line"><span>Total before tax:</span><span>${money(totalBeforeTax)}</span></div>
-      ${tax > 0 ? `<div class="line"><span>Sales tax:</span><span>${money(tax)}</span></div>` : ''}
-      <div class="line bold"><span>Grand total:</span><span>${money(grandTotal)}</span></div>
-    </div>
-  </div>
-</div>
-
-<div class="delivered">
-  <div class="items-wrap">
-    ${order.items.map(i => {
-        const qty = Number(i.quantity ?? 1);
-        const subtotal = Number(i.subtotal ?? Number(i.unitPrice) * qty);
-        const img =
-          (i as any).imageUrl
-            ? `<img src="${(i as any).imageUrl}" />`
-            : `<span style="color:#aaa;font-size:11px">No image</span>`;
-
-        return `
-      <div class="item">
-        <div class="thumb">${img}</div>
-        <div>
-          <div class="item-title">${i.title}</div>
-          <div class="meta">Qty: <b>${qty}</b></div>
-          <div class="meta">Sold by TechReturns</div>
+<main class="page">
+  <section class="header">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">
+          <img src="data:image/png;base64,${logoBase64}" alt="Tech Returns logo" />
         </div>
-        <div class="price">${money(subtotal)}</div>
+        <div class="brand-copy">
+          <span class="kicker">Tech Returns invoice</span>
+          <h1>Order receipt and invoice</h1>
+          <p>Your final payment, shipping and item snapshot captured from checkout.</p>
+        </div>
       </div>
-      `;
-      }).join('')}
-  </div>
-</div>
 
-<div class="footer">
-  © TechReturns — Invoice generated automatically
-</div>
+      <div class="order-meta">
+        <div class="meta-card">
+          <span class="meta-label">Order number</span>
+          <strong>${order.orderNumber}</strong>
+        </div>
+        <div class="meta-card">
+          <span class="meta-label">Placed on</span>
+          <strong>${orderPlaced}</strong>
+        </div>
+        <div class="meta-card">
+          <span class="meta-label">Invoice printed</span>
+          <strong>${printDatetime}</strong>
+        </div>
+      </div>
+    </div>
+  </section>
 
+  <section class="summary-grid">
+    <article class="surface-card">
+      <div class="inner">
+        <div class="block-title">Delivery address</div>
+        <div class="addr">
+          <p class="name">${shipping?.fullName ?? order.user.name}</p>
+          <p>${shipping?.street ?? ''}${shipping?.extra ? `, ${shipping.extra}` : ''}</p>
+          <p>${shipping?.city ?? ''}, ${shipping?.state ?? ''} ${shipping?.zip ?? ''}</p>
+          <p>${shipping?.country ?? ''}</p>
+          ${shipping?.phone ? `<p>${shipping.phone}</p>` : ''}
+        </div>
+      </div>
+    </article>
+
+    <article class="surface-card">
+      <div class="inner">
+        <div class="mini-grid">
+          <div>
+            <div class="block-title">Payment method</div>
+            <p class="payment-strong">${paymentBrand} ending in ${paymentLast4}</p>
+            <p class="payment-note">${paymentExpiry ? `Expires ${paymentExpiry} · ` : ''}Processed by Stripe</p>
+            <p class="payment-note">Billing name: ${billingName}</p>
+          </div>
+          <div>
+            <div class="block-title">Invoice status</div>
+            <span class="pill ${String(order.status).toLowerCase()}">${order.status}</span>
+            <p class="payment-note" style="margin-top:10px;">This invoice reflects the latest payment snapshot saved on your order.</p>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="body">
+    <div class="section-header">
+      <div>
+        <span class="section-label">Financial summary</span>
+        <h2>Charges and totals</h2>
+        <p>All amounts below are shown in ${order.currency} and match the final checkout record.</p>
+      </div>
+    </div>
+
+    <article class="surface-card">
+      <div class="inner totals">
+        <div class="line"><span>Items subtotal</span><span>${money(itemsSubtotal)}</span></div>
+        <div class="line"><span>Shipping</span><span>${shippingLabel}</span></div>
+        ${discount > 0 ? `<div class="line"><span>Discount</span><span>${negMoney(discount)}</span></div>` : ''}
+        <div class="line"><span>Total before tax</span><span>${money(totalBeforeTax)}</span></div>
+        ${tax > 0 ? `<div class="line"><span>Sales tax</span><span>${money(tax)}</span></div>` : ''}
+        <div class="line bold"><span>Grand total</span><span>${money(grandTotal)}</span></div>
+      </div>
+    </article>
+
+    <div class="section-header" style="margin-top:20px;">
+      <div>
+        <span class="section-label">Items</span>
+        <h2>${deliveredLabel}</h2>
+        <p>${order.items.length} item${order.items.length === 1 ? '' : 's'} included in this invoice.</p>
+      </div>
+    </div>
+
+    <article class="surface-card">
+      <div class="inner">
+        ${order.items.map(i => {
+          const qty = Number(i.quantity ?? 1);
+          const subtotal = Number(i.subtotal ?? Number(i.unitPrice) * qty);
+          const img =
+            i.product?.images?.[0]?.url
+              ? `<img src="${i.product.images[0].url}" alt="${i.title}" />`
+              : `<span style="color:#95a0ad;font-size:11px;">No image</span>`;
+
+          return `
+          <div class="item">
+            <div class="thumb">${img}</div>
+            <div>
+              <div class="item-title">${i.title}</div>
+              <div class="meta">Quantity: ${qty}</div>
+              <div class="meta">Unit price: ${money(Number(i.unitPrice ?? 0))}</div>
+              <div class="meta">Sold by Tech Returns</div>
+            </div>
+            <div class="price">${money(subtotal)}</div>
+          </div>
+          `;
+        }).join('')}
+      </div>
+    </article>
+
+    <section class="support-grid">
+      <article class="note-card">
+        <span class="section-label">Customer copy</span>
+        <h3>Keep this invoice for your records</h3>
+        <p>This PDF can be used as your purchase summary, payment record and delivery reference for support conversations.</p>
+      </article>
+      <article class="note-card">
+        <span class="section-label">Support</span>
+        <h3>Need help after purchase?</h3>
+        <p>Return to your order history anytime to re-download the invoice, review shipping details or check the current order status.</p>
+      </article>
+    </section>
+
+    <div class="footer">
+      Tech Returns · Invoice generated automatically from your secure checkout record
+    </div>
+  </section>
+</main>
 </body>
 </html>
 `;

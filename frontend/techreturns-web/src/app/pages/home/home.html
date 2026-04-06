@@ -33,7 +33,7 @@
   <section class="catalog-head">
     <div class="catalog-copy">
       <span class="section-kicker">Featured catalog</span>
-      <h2>Popular picks this week</h2>
+      <h2>{{ searchQuery ? ('Search results for "' + searchQuery + '"') : 'Popular picks this week' }}</h2>
       <p *ngIf="loading">Loading live inventory...</p>
       <p *ngIf="!loading && !error">{{ products.length }} products ready to browse</p>
       <p *ngIf="error" class="catalog-error-copy">Catalog unavailable right now</p>

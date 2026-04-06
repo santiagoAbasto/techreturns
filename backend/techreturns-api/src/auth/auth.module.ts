@@ -9,7 +9,6 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 import { PasswordResetModule } from './password-reset/password-reset.module';
-import { MailModule } from '../mail/mail.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -17,7 +16,6 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConfigModule,  
     PassportModule,
     PrismaModule,
-    MailModule,
     PasswordResetModule,
 
     JwtModule.registerAsync({

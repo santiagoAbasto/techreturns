@@ -8,7 +8,7 @@ import {
   PLATFORM_ID,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { Product, ProductsResponse } from '../../core/models/product.model';
 import { getProductMainImage } from '../../core/utils/product-image.util';
@@ -25,21 +25,15 @@ export class Home implements OnInit {
   private cart = inject(CartService);
   private zone = inject(NgZone);
   private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
 
   products: Product[] = [];
   addedProductId: string | null = null;
   loading = true;
   error: string | null = null;
-  private hasRequestedProducts = false;
+  searchQuery = '';
 
   constructor(@Inject(PLATFORM_ID) private platformId: object) {
-    if (isPlatformBrowser(this.platformId)) {
-      queueMicrotask(() => {
-        if (!this.hasRequestedProducts) {
-          this.loadProducts();
-        }
-      });
-    }
   }
 
   ngOnInit() {
@@ -47,20 +41,27 @@ export class Home implements OnInit {
       return;
     }
 
-    if (!this.hasRequestedProducts) {
+    this.route.queryParamMap.subscribe((params) => {
+      this.searchQuery = params.get('q')?.trim() ?? '';
       this.loadProducts();
-    }
+    });
   }
 
   loadProducts() {
-    this.hasRequestedProducts = true;
     this.loading = true;
     this.error = null;
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+    const url = new URL(`${environment.apiUrl}/products`);
+    url.searchParams.set('page', '1');
+    url.searchParams.set('limit', '12');
 
-    fetch(`${environment.apiUrl}/products?page=1&limit=12`, {
+    if (this.searchQuery) {
+      url.searchParams.set('q', this.searchQuery);
+    }
+
+    fetch(url.toString(), {
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
@@ -84,7 +85,7 @@ export class Home implements OnInit {
         this.zone.run(() => {
           this.products = [];
           this.error =
-            'No pudimos cargar el catalogo publico. Verifica que el backend este respondiendo en http://localhost:3000.';
+            'No pudimos cargar el catalogo publico. Verifica que el backend este respondiendo y vuelve a intentar.';
           this.loading = false;
           this.cdr.detectChanges();
         });

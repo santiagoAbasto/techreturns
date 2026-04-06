@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
@@ -21,6 +23,19 @@ import { WebhooksModule } from './webhooks/webhooks.module';
       isGlobal: true,
     }),
 
+    ThrottlerModule.forRoot({
+      errorMessage:
+        'Too many requests from this IP. Please wait a moment and try again.',
+      throttlers: [
+        {
+          name: 'default',
+          ttl: 60_000,
+          limit: 30,
+          blockDuration: 60_000,
+        },
+      ],
+    }),
+
     // Core
     PrismaModule,
 
@@ -38,6 +53,12 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     WebhooksModule,
 
     // 👈🔥 ESTA LÍNEA ES LA QUE FALTABA REALMENTE
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule { }

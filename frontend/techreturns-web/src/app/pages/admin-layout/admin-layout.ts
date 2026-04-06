@@ -19,19 +19,60 @@ import { AuthService } from '../../core/services/auth.service';
 
         <nav class="nav">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-            Overview
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 13h8V3H3z"></path>
+                <path d="M13 21h8v-6h-8z"></path>
+                <path d="M13 3h8v8h-8z"></path>
+                <path d="M3 21h8v-4H3z"></path>
+              </svg>
+            </span>
+            <span>Overview</span>
           </a>
           <a routerLink="/admin/products" routerLinkActive="active">
-            Catalog
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 6h15"></path>
+                <path d="M6 12h15"></path>
+                <path d="M6 18h15"></path>
+                <path d="M3 6h.01"></path>
+                <path d="M3 12h.01"></path>
+                <path d="M3 18h.01"></path>
+              </svg>
+            </span>
+            <span>Catalog</span>
           </a>
           <a routerLink="/admin/orders" routerLinkActive="active">
-            Orders
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </span>
+            <span>Orders</span>
           </a>
         </nav>
 
         <div class="sidebar-foot">
-          <a routerLink="/" class="ghost-link">Open storefront</a>
-          <button type="button" class="logout" (click)="logout()">Sign out</button>
+          <a routerLink="/" class="ghost-link">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 11.5L12 4l9 7.5"></path>
+                <path d="M5 10v10h14V10"></path>
+              </svg>
+            </span>
+            <span>Open storefront</span>
+          </a>
+          <button type="button" class="logout" (click)="logout()">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <path d="M16 17l5-5-5-5"></path>
+                <path d="M21 12H9"></path>
+              </svg>
+            </span>
+            <span>Sign out</span>
+          </button>
         </div>
       </aside>
 
@@ -50,7 +91,7 @@ import { AuthService } from '../../core/services/auth.service';
   `,
   styles: [`
     .admin-shell {
-      min-height: calc(100vh - 96px);
+      min-height: 100vh;
       display: grid;
       grid-template-columns: 280px 1fr;
       background: linear-gradient(180deg, #0f1720 0%, #16212c 100%);
@@ -97,6 +138,7 @@ import { AuthService } from '../../core/services/auth.service';
     .logout {
       display: inline-flex;
       align-items: center;
+      gap: 12px;
       min-height: 44px;
       padding: 0 14px;
       border-radius: 12px;
@@ -118,6 +160,20 @@ import { AuthService } from '../../core/services/auth.service';
     .nav a.active {
       background: #ffd814;
       color: #111;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .nav-icon svg {
+      width: 18px;
+      height: 18px;
     }
 
     .sidebar-foot {

@@ -1,218 +1,340 @@
-# Tech Returns 🚀
+# TechReturns
 
-Sistema base estilo Amazon (por sprints) con:
-- **Backend:** NestJS + Prisma + PostgreSQL (Docker)
-- **Frontend:** Angular (local)
-- **Auth:** JWT + Roles (**ADMIN / USER**)
-- **Products:** GET protegido por JWT, POST solo ADMIN
+TechReturns es una tienda de tecnologia reacondicionada inspirada en un flujo tipo Amazon.
 
----
-
-## ✅ Estado del proyecto (Sprints)
-
-### Sprint 0 — Infraestructura (CERRADO)
-- Backend NestJS en Docker
+Hoy el proyecto incluye:
+- storefront publico en Angular
+- panel interno de administracion
+- backend en NestJS con Prisma
 - PostgreSQL en Docker
-- Prisma conectado, migraciones OK
-- Variables de entorno listas
-- CORS habilitado para Angular (localhost:4200)
+- autenticacion JWT con roles `ADMIN` y `USER`
+- checkout con Stripe
+- recuperacion de password por codigo y enlace enviado por correo
+- carrito persistido por usuario
 
-### Sprint 1 — Auth + Roles + Products MVP (CERRADO)
-- Login con JWT: `POST /auth/login`
-- Perfil actual: `GET /auth/me`
-- Guards:
-  - `JwtAuthGuard` (protege rutas)
-  - `RolesGuard` + `@Roles()` (autoriza por rol)
-- Productos:
-  - `GET /products` (JWT requerido)
-  - `POST /products` (solo ADMIN)
-- Comportamiento validado:
-  - USER → POST /products → 403 Forbidden ✅
-  - ADMIN → POST /products → 201 Created ✅
+## Estado actual
 
----
+El proyecto ya cubre un flujo bastante completo:
+- catalogo publico de productos
+- detalle de producto
+- carrito y checkout
+- historial de ordenes y cuenta
+- login, registro, recovery y reset
+- dashboard admin con metricas
+- CRUD base de productos desde admin
+- carga de imagenes de producto
+- webhooks de Stripe
 
-## 🧱 Estructura del repositorio
+Arquitectura actual de ejecucion:
+- `frontend` corre local
+- `backend` corre local
+- Docker se usa para infraestructura de soporte
+  - `db`
+  - `pgadmin`
 
-```
+## Stack
+
+### Backend
+- NestJS 11
+- Prisma
+- PostgreSQL
+- JWT
+- Nodemailer
+- Stripe
+
+### Frontend
+- Angular 21
+- Angular Router
+- Reactive Forms
+- Stripe.js
+
+### Infra
+- Docker Compose
+- PostgreSQL 15
+- pgAdmin
+
+## Estructura
+
+```text
 techreturns/
 ├── backend/
 │   └── techreturns-api/
-│       ├── src/
-│       ├── prisma/
-│       ├── Dockerfile
-│       └── package.json
 ├── frontend/
 │   └── techreturns-web/
-│       ├── src/
-│       ├── angular.json
-│       └── package.json
 ├── docker-compose.yml
-├── README.md
-└── .gitignore
+└── README.md
 ```
 
----
+## Modulos principales
 
-## ⚙️ Requisitos
-- Docker + Docker Compose
-- Node.js 18+ (para frontend)
-- Postman (para pruebas de API)
+### Storefront publico
+- `home`
+- `product-detail`
+- `cart`
+- `checkout`
 
----
+### Cuenta de usuario
+- `login`
+- `register`
+- `account`
+- `orders`
+- `forgot-password`
+- `reset-password`
 
-## 🔐 Variables de entorno
+### Admin
+- `admin dashboard`
+- `admin products`
+- `admin orders`
 
-### Backend — `backend/techreturns-api/.env` (NO se sube a Git)
+### Backend
+- `auth`
+- `products`
+- `orders`
+- `payments`
+- `webhooks`
+- `mail`
+- `health`
+
+## Funcionalidades implementadas
+
+### Auth y sesiones
+- login con JWT
+- `GET /auth/me`
+- roles `ADMIN` y `USER`
+- guards en frontend y backend
+- logout seguro
+- carrito desacoplado al cerrar sesion
+
+### Recovery de password
+- solicitud de recuperacion por email
+- envio de codigo de 6 digitos por correo
+- envio de enlace de reset por correo
+- pantalla de reset compatible con codigo manual o token por URL
+
+### Catalogo y productos
+- listado publico de productos activos
+- filtros base de busqueda y precio
+- detalle de producto con imagenes y features
+- admin con create, update, toggle y upload de imagenes
+
+### Ordenes y checkout
+- carrito con persistencia por usuario
+- checkout con Stripe
+- ordenes de usuario
+- resumen de ordenes
+- admin con gestion de ordenes
+
+### UX trabajada
+- storefront visual mas cercano a ecommerce real
+- separacion clara entre vista publica y admin
+- login y register mejorados
+- account y orders rediseñados
+- carrito con comportamiento seguro por sesion
+
+## Requisitos
+
+- Node.js 20+
+- npm
+- Docker
+- Docker Compose
+- Stripe CLI
+
+## Variables de entorno
+
+### Backend
+
+Crear `backend/techreturns-api/.env`
+
+Ejemplo base:
 
 ```env
-DATABASE_URL="postgres://techreturns:techreturns123@db:5432/techreturns"
+DATABASE_URL="postgresql://techreturns:techreturns123@localhost:5432/techreturns"
 JWT_SECRET="super_secret_123"
 JWT_EXPIRES_IN="7d"
+
+FRONTEND_URL="http://localhost:4200"
+
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="tu-correo"
+SMTP_PASS="tu-password-o-app-password"
+SMTP_FROM="TechReturns <tu-correo>"
+
+STRIPE_SECRET_KEY="sk_test_xxx"
+STRIPE_WEBHOOK_SECRET="whsec_xxx"
 ```
 
-> ⚠️ Dentro de Docker el host de la BD **NO es localhost**, es **db**.
+### Frontend
 
----
+El frontend ya usa `http://localhost:3000` como API por defecto.
 
-## ▶️ Levantar Backend (Docker)
+Archivo relevante:
+- `frontend/techreturns-web/src/environments/environment.ts`
 
-Desde la raíz del proyecto:
+## Levantar infraestructura
+
+Desde la raiz:
 
 ```bash
-docker compose up -d --build
-docker compose logs -f api
+docker compose up -d db pgadmin
 ```
 
 Servicios:
-- API: http://localhost:3000
-- PGAdmin: http://localhost:5050
+- PostgreSQL: `localhost:5432`
+- pgAdmin: `http://localhost:5050`
 
----
+Credenciales por defecto de pgAdmin:
+- email: `admin@techreturns.com`
+- password: `admin123`
 
-## 🧬 Prisma (migraciones y seed)
-
-Entrar al contenedor del API:
-
-```bash
-docker compose exec api sh
-```
-
-Ejecutar:
+## Levantar backend
 
 ```bash
+cd backend/techreturns-api
+npm install
 npx prisma generate
-npx prisma migrate dev --name init_schema
-npm run prisma:seed
+npm run start:dev
 ```
 
-Usuarios creados automáticamente:
+Backend:
+- `http://localhost:3000`
 
-### ADMIN
-- email: admin@techreturns.com
-- password: Admin123!
-
-### USER
-- email: user@techreturns.com
-- password: User123!
-
----
-
-## 🧪 Pruebas con Postman
-
-### 1️⃣ Login
-**POST** `/auth/login`
-
-```json
-{
-  "email": "admin@techreturns.com",
-  "password": "Admin123!"
-}
-```
-
-Respuesta:
-```json
-{
-  "access_token": "JWT_TOKEN",
-  "user": {
-    "id": "...",
-    "email": "admin@techreturns.com",
-    "role": "ADMIN"
-  }
-}
-```
-
----
-
-### 2️⃣ Perfil actual
-**GET** `/auth/me`
-
-Authorization:
-- Bearer Token = `access_token`
-
----
-
-### 3️⃣ Listar productos
-**GET** `/products`
-- Requiere JWT (ADMIN o USER)
-
----
-
-### 4️⃣ Crear producto (solo ADMIN)
-**POST** `/products`
-
-Authorization:
-- Bearer Token (ADMIN)
-
-```json
-{
-  "title": "MacBook Pro M4 Pro 14",
-  "description": "16GB RAM, 512GB SSD",
-  "price": 12999.99,
-  "stock": 3,
-  "sku": "MBP-M4PRO-14-512"
-}
-```
-
----
-
-## 🌐 Levantar Frontend (Angular local)
+## Levantar frontend
 
 ```bash
 cd frontend/techreturns-web
 npm install
-npm run start
+npm start
 ```
 
 Frontend:
-- http://localhost:4200
+- `http://localhost:4200`
 
-CORS ya configurado en backend.
+## Prisma
 
----
+Comandos utiles:
 
-## 🧯 Troubleshooting
+```bash
+cd backend/techreturns-api
+npx prisma generate
+npx prisma migrate dev
+npm run prisma:seed
+```
 
-### ❌ Error 403 en POST /products
-- Token pertenece a USER
-- Solución: usar token de ADMIN
+## Stripe local
 
-### ❌ Prisma no conecta
-- Verificar `DATABASE_URL`
-- Usar `db` como host dentro de Docker
+Escuchar webhooks:
 
----
+```bash
+stripe listen --forward-to localhost:3000/webhooks/stripe
+```
 
-## 📌 Roadmap
+Disparar un evento de prueba:
 
-### Sprint 2 (próximo)
-- Angular AuthService + Interceptor JWT
-- Guards de rutas (User / Admin)
-- Layout Admin / User
-- CRUD completo de productos desde UI
+```bash
+stripe trigger checkout.session.completed
+```
 
----
+## Usuarios de prueba
 
-## 👨‍💻 Autor
-Proyecto desarrollado por **Santiago Alfredo Abasto Ortega**  
-Ingeniero de Sistemas
+Segun tu seed o tu base actual, normalmente se usan:
+
+### Admin
+- `admin@techreturns.com`
+
+### User
+- `user@techreturns.com`
+
+La password depende del seed/env que estes usando localmente.
+
+## Endpoints importantes
+
+### Auth
+- `POST /auth/login`
+- `POST /auth/register`
+- `GET /auth/me`
+- `POST /auth/forgot-password`
+- `POST /auth/reset-password`
+
+### Products
+- `GET /products`
+- `GET /products/:id`
+- `GET /products/admin`
+- `POST /products`
+- `PATCH /products/:id`
+- `PATCH /products/:id/toggle`
+- `POST /products/:id/images`
+
+### Orders
+- `POST /orders`
+- `GET /orders`
+- `GET /orders/:id`
+- `POST /orders/:id/checkout`
+- `GET /orders/admin/all`
+- `PATCH /orders/admin/:id/status`
+
+### Health
+- `GET /health`
+- `GET /health/db`
+
+## Validaciones realizadas durante esta etapa
+
+Se validaron en distintos momentos del trabajo:
+- backend build
+- backend tests
+- conexion Prisma
+- endpoints publicos de productos
+- flujo de detalle de producto
+- carrito y checkout
+- auth y guards
+
+Nota:
+- algunas validaciones de Angular en este entorno quedaron limitadas por tiempos del runner, pero el proyecto se fue corrigiendo sobre arranque real en navegador
+
+## Decisiones importantes de esta etapa
+
+- la vista publica no expone link visible a admin
+- el admin vive separado en `/admin`
+- el flujo de compra ocurre en storefront publico
+- el carrito ya no queda compartido entre sesiones
+- al cerrar sesion se desacopla el carrito visible
+- al volver a loguear un usuario recupera su propio carrito
+- el recovery de password ahora esta orientado a codigo por correo
+
+## Problemas comunes
+
+### El frontend no conecta al backend
+
+Verifica que el backend este corriendo en `localhost:3000`.
+
+### Stripe webhook falla
+
+Verifica:
+- `stripe listen --forward-to localhost:3000/webhooks/stripe`
+- `STRIPE_WEBHOOK_SECRET`
+
+### Prisma no conecta a PostgreSQL
+
+Verifica:
+- contenedor `techreturns-db` activo
+- `DATABASE_URL`
+- puerto `5432`
+
+### El carrito no aparece al volver a iniciar sesion
+
+El carrito ahora es por usuario.
+Debe restaurarse cuando el mismo usuario vuelve a autenticarse.
+
+## Roadmap sugerido
+
+Siguientes mejoras recomendadas:
+- merge de carrito invitado con carrito autenticado
+- persistencia real de foto de perfil en backend
+- detalle de orden mejorado visualmente
+- panel admin mas completo para ordenes y catalogo
+- tests e2e para auth, cart y checkout
+- deploy y variables de entorno de produccion
+
+## Autor
+
+Proyecto desarrollado por Santiago Alfredo Abasto Ortega.

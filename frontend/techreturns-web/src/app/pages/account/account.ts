@@ -131,7 +131,7 @@ type AccountViewModel = {
               <span class="step-index">2</span>
               <div>
                 <strong>Check your inbox</strong>
-                <p>Use the six-digit code or tap the secure email link.</p>
+                <p>Use the eight-digit code or open the secure recovery link.</p>
               </div>
             </div>
             <div class="step">

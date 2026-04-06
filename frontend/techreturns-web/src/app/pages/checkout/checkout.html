@@ -1,67 +1,158 @@
-<div class="checkout-page">
+<section class="checkout-page">
   <div class="checkout-container">
-    <div class="heading">
-      <div>
+    <section class="hero-card">
+      <div class="hero-copy">
         <span class="eyebrow">Secure checkout</span>
-        <h1>Confirm your order before payment</h1>
-        <p>Stripe will calculate taxes and the final shipping amount based on your address.</p>
+        <h1>Review your order before payment</h1>
+        <p>
+          Stripe will calculate final tax and shipping after you confirm the delivery
+          details. Your receipt and invoice will stay attached to your account.
+        </p>
       </div>
-    </div>
+
+      <div class="hero-stats">
+        <div class="stat-card stat-dark">
+          <span class="label">Items</span>
+          <strong>{{ itemCount }}</strong>
+          <p>Ready for checkout</p>
+        </div>
+        <div class="stat-card">
+          <span class="label">Estimated total</span>
+          <strong>${{ estimatedTotal.toFixed(2) }}</strong>
+          <p>Before final tax and shipping updates</p>
+        </div>
+      </div>
+    </section>
 
     <div class="alert error" *ngIf="error">
       {{ error }}
     </div>
 
-    <section class="card" *ngIf="user$ | async as user">
-      <h3>Customer</h3>
-      <p><strong>Email:</strong> {{ user.email }}</p>
-      <p class="muted">Your order history and invoice will remain linked to this account.</p>
+    <section class="empty-card" *ngIf="!hasItems">
+      <span class="state-pill">Cart empty</span>
+      <h2>Your checkout is waiting for products</h2>
+      <p>Add items to your cart first, then come back here to complete payment securely.</p>
+      <div class="empty-actions">
+        <a routerLink="/" class="btn-secondary">Browse catalog</a>
+        <button type="button" class="btn-secondary" (click)="goToCart()">Open cart</button>
+      </div>
     </section>
 
-    <section class="card" *ngIf="cart$ | async as items">
-      <h3>Order summary</h3>
+    <section class="content-grid" *ngIf="hasItems">
+      <div class="main-stack">
+        <section class="surface-card" *ngIf="user$ | async as user">
+          <div class="section-head compact">
+            <div>
+              <span class="label">Customer account</span>
+              <h2>Billing and order owner</h2>
+            </div>
+          </div>
 
-      <article class="item" *ngFor="let it of items">
-        <div>
-          <strong>{{ it.title }}</strong>
-          <div class="qty">Qty: {{ it.quantity }}</div>
-        </div>
-        <strong>$ {{ (it.price * it.quantity).toFixed(2) }}</strong>
-      </article>
-    </section>
+          <div class="identity-row">
+            <div class="identity-card">
+              <span class="label">Signed in as</span>
+              <strong>{{ user.email }}</strong>
+            </div>
+            <div class="identity-card">
+              <span class="label">Protection</span>
+              <strong>Secure Stripe checkout</strong>
+            </div>
+          </div>
+        </section>
 
-    <section class="card total">
-      <div class="row">
-        <span>Subtotal</span>
-        <strong>$ {{ subtotal.toFixed(2) }}</strong>
+        <section class="surface-card">
+          <div class="section-head compact">
+            <div>
+              <span class="label">Delivery destination</span>
+              <h2>Shipping address</h2>
+            </div>
+            <button type="button" class="inline-button" (click)="openAddressPicker()">
+              {{ hasAddress ? 'Edit address' : 'Add address' }}
+            </button>
+          </div>
+
+          <div class="address-card" [class.missing]="!hasAddress">
+            <p>{{ formatAddress((address$ | async) ?? null) }}</p>
+            <span *ngIf="!hasAddress">Optional: use the delivery block in the header to save an address before checkout.</span>
+          </div>
+        </section>
+
+        <section class="surface-card" *ngIf="cart$ | async as items">
+          <div class="section-head">
+            <div>
+              <span class="label">Order summary</span>
+              <h2>Items in this checkout</h2>
+            </div>
+            <a routerLink="/cart" class="text-link">Edit cart</a>
+          </div>
+
+          <article class="item" *ngFor="let it of items">
+            <div class="item-copy">
+              <strong>{{ it.title }}</strong>
+              <div class="qty">Qty {{ it.quantity }}</div>
+            </div>
+            <strong class="item-total">${{ (it.price * it.quantity).toFixed(2) }}</strong>
+          </article>
+        </section>
       </div>
 
-      <div class="row">
-        <span>Shipping</span>
-        <strong>
-          {{ shipping === 0 ? 'Included' : ('$ ' + shipping.toFixed(2)) }}
-        </strong>
-      </div>
+      <aside class="side-stack">
+        <section class="surface-card total-card">
+          <div class="section-head compact">
+            <div>
+              <span class="label">Payment snapshot</span>
+              <h2>Estimated charges</h2>
+            </div>
+          </div>
 
-      <div class="row">
-        <strong>Total (estimated)</strong>
-        <strong>$ {{ estimatedTotal.toFixed(2) }}</strong>
-      </div>
+          <div class="row">
+            <span>Items subtotal</span>
+            <strong>${{ subtotal.toFixed(2) }}</strong>
+          </div>
 
-      <p class="muted">
-        Taxes and final total will be calculated securely by Stripe based on your address.
-      </p>
+          <div class="row">
+            <span>Shipping</span>
+            <strong>{{ shipping === 0 ? 'Included' : ('$' + shipping.toFixed(2)) }}</strong>
+          </div>
+
+          <div class="row total-row">
+            <span>Estimated total</span>
+            <strong>${{ estimatedTotal.toFixed(2) }}</strong>
+          </div>
+
+          <p class="muted">
+            Final tax and shipping are calculated securely by Stripe after address confirmation.
+          </p>
+
+          <button class="btn-primary" (click)="proceedToPayment()" [disabled]="loading || !hasItems">
+            {{ loading ? 'Redirecting…' : 'Proceed to secure payment' }}
+          </button>
+
+          <button
+            *ngIf="!hasAddress"
+            type="button"
+            class="btn-secondary full-width"
+            (click)="openAddressPicker()"
+          >
+            Save shipping address first
+          </button>
+        </section>
+
+        <section class="surface-card promise">
+          <div class="promise-item">
+            <strong>Encrypted checkout</strong>
+            <p>Card details are handled by Stripe, not stored in the storefront.</p>
+          </div>
+          <div class="promise-item">
+            <strong>Invoice ready</strong>
+            <p>Your invoice PDF and order timeline stay available in your account.</p>
+          </div>
+          <div class="promise-item">
+            <strong>Shipping tracked</strong>
+            <p>Delivery snapshots and status updates appear in your order history.</p>
+          </div>
+        </section>
+      </aside>
     </section>
-
-    <section class="card promise">
-      <div class="promise-item">Encrypted payment handled by Stripe</div>
-      <div class="promise-item">Free shipping on orders above $200</div>
-      <div class="promise-item">Order status tracked from your account</div>
-    </section>
-
-    <button class="btn-primary" (click)="confirm()" [disabled]="loading">
-      {{ loading ? 'Redirecting…' : 'Proceed to payment' }}
-    </button>
-
   </div>
-</div>
+</section>

@@ -16,7 +16,7 @@ type ImagePreview = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './admin-products-create.html',
-  styleUrls: ['./admin-products-create.scss'],
+  styleUrl: './admin-products-create.scss',
 })
 export class AdminProductsCreate {
   private productsApi = inject(ProductsService);
@@ -41,6 +41,14 @@ export class AdminProductsCreate {
    * IMAGES
    * ====================== */
   images: ImagePreview[] = [];
+
+  get canSubmit(): boolean {
+    return !!this.form.title && !!this.form.price && !!this.form.sku && !this.loading;
+  }
+
+  get mainImageIndex(): number {
+    return this.images.findIndex((image) => image.isMain);
+  }
 
   onFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;

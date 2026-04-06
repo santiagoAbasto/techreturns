@@ -22,7 +22,7 @@
     <section class="stats-grid">
       <article class="stat-card emphasis">
         <span class="label">Paid revenue</span>
-        <strong>\${{ metrics.revenue.toFixed(2) }}</strong>
+        <strong>${{ metrics.revenue.toFixed(2) }}</strong>
         <small>Captured from paid orders</small>
       </article>
 
@@ -34,7 +34,7 @@
 
       <article class="stat-card">
         <span class="label">Average order value</span>
-        <strong>\${{ metrics.avgOrderValue.toFixed(2) }}</strong>
+        <strong>${{ metrics.avgOrderValue.toFixed(2) }}</strong>
         <small>Based on paid orders</small>
       </article>
 
@@ -87,7 +87,7 @@
                     {{ order.status }}
                   </span>
                 </td>
-                <td>\${{ orderTotal(order) }}</td>
+                <td>${{ orderTotal(order) }}</td>
               </tr>
             </tbody>
           </table>

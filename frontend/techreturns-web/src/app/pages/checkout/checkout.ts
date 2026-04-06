@@ -1,16 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { CartService, CartItem } from '../../core/cart/cart.service';
+import { CartService, CartItem, ShippingAddress } from '../../core/cart/cart.service';
 import { AuthService } from '../../core/services/auth.service';
 import { OrderPaymentService } from '../../core/services/order-payment.service';
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
@@ -25,6 +25,7 @@ export class Checkout {
 
   user$ = this.auth.user$;
   cart$: Observable<CartItem[]> = this.cart.cart$;
+  address$ = this.cart.address$;
 
   get subtotal(): number {
     return this.cart.subtotal;
@@ -38,11 +39,45 @@ export class Checkout {
     return this.subtotal + this.shipping;
   }
 
+  get itemCount(): number {
+    return this.cart.count;
+  }
+
+  get hasItems(): boolean {
+    return this.cart.snapshot.length > 0;
+  }
+
+  get hasAddress(): boolean {
+    return !!this.cart.addressSnapshot;
+  }
+
+  formatAddress(address: ShippingAddress | null): string {
+    if (!address) {
+      return 'Add a shipping address from the header delivery picker before you continue to payment.';
+    }
+
+    const lineTwo = [address.city, address.state, address.zip].filter(Boolean).join(', ');
+    return [
+      address.fullName,
+      address.street,
+      address.extra,
+      lineTwo,
+      address.country,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   confirm(): void {
     if (this.loading) return;
 
     if (!this.cart.snapshot.length) {
-      this.error = 'El carrito está vacío';
+      this.error = 'Your cart is empty.';
+      return;
+    }
+
+    if (!this.cart.addressSnapshot) {
+      this.error = 'Add a shipping address before continuing to payment.';
       return;
     }
 
@@ -61,15 +96,30 @@ export class Checkout {
             window.location.href = res.url;
           },
           error: () => {
-            this.error = 'Error iniciando el pago';
+            this.error = 'We could not start the payment session.';
             this.loading = false;
           },
         });
       },
       error: () => {
-        this.error = 'Error creando la orden';
+        this.error = 'We could not create your order.';
         this.loading = false;
       },
     });
+  }
+
+  goToCart(): void {
+    this.router.navigateByUrl('/cart');
+  }
+
+  openAddressPicker(): void {
+    this.error = null;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('techreturns:open-address-modal'));
+    }
+  }
+
+  proceedToPayment(): void {
+    this.confirm();
   }
 }

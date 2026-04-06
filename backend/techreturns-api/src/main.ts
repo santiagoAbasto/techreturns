@@ -10,6 +10,20 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false, // 🔥 Stripe
   });
+  app.disable('x-powered-by');
+
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:4200')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    next();
+  });
 
   /* =====================================
      🔐 Stripe webhook (raw body)
@@ -22,20 +36,24 @@ async function bootstrap() {
   /* =====================================
      📦 JSON normal
      ===================================== */
-  app.use(bodyParser.json());
+  app.use(bodyParser.json({ limit: '1mb' }));
 
   /* =====================================
      🖼️ Archivos estáticos (IMÁGENES)
      ===================================== */
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/uploads',
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    },
   });
 
   /* =====================================
      🌐 CORS
      ===================================== */
   app.enableCors({
-    origin: ['http://localhost:4200'],
+    origin: allowedOrigins,
     credentials: false,
     allowedHeaders: ['Content-Type', 'Authorization'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

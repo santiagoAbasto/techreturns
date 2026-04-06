@@ -1,12 +1,18 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  Inject,
+  NgZone,
+  OnInit,
+  PLATFORM_ID,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 
-import { ProductsService } from '../../core/services/products.service';
-import { OrderAdminService } from '../../core/services/order-admin.service';
 import { Product } from '../../core/models/product.model';
 import { Order } from '../../core/models/order.model';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -17,8 +23,8 @@ import { Order } from '../../core/models/order.model';
 })
 export class AdminDashboard implements OnInit {
   private router = inject(Router);
-  private productsApi = inject(ProductsService);
-  private ordersApi = inject(OrderAdminService);
+  private zone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
 
   loading = true;
   error: string | null = null;
@@ -34,13 +40,69 @@ export class AdminDashboard implements OnInit {
   };
   recentOrders: Order[] = [];
   lowStockProductsList: Product[] = [];
+  private hasRequested = false;
+
+  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+    if (isPlatformBrowser(this.platformId)) {
+      queueMicrotask(() => {
+        if (!this.hasRequested) {
+          this.loadDashboard();
+        }
+      });
+    }
+  }
 
   ngOnInit() {
-    forkJoin({
-      products: this.productsApi.getAdminProducts({ page: 1, limit: 200 }),
-      orders: this.ordersApi.getAllOrders(),
-    }).subscribe({
-      next: ({ products, orders }) => {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    if (!this.hasRequested) {
+      this.loadDashboard();
+    }
+  }
+
+  async loadDashboard() {
+    this.hasRequested = true;
+    this.loading = true;
+    this.error = null;
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      this.error = 'Admin session not available.';
+      this.loading = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const [productsResponse, ordersResponse] = await Promise.all([
+        fetch(`${environment.apiUrl}/products/admin?page=1&limit=200`, {
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+        fetch(`${environment.apiUrl}/orders/admin/all`, {
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+      ]);
+
+      if (!productsResponse.ok || !ordersResponse.ok) {
+        throw new Error('Failed admin request');
+      }
+
+      const products = await productsResponse.json() as { items?: Product[] };
+      const orders = await ordersResponse.json() as Order[];
+
+      this.zone.run(() => {
         const normalizedOrders = (orders ?? []).map(order => ({
           ...order,
           subtotal: Number(order.subtotal),
@@ -70,12 +132,17 @@ export class AdminDashboard implements OnInit {
         this.recentOrders = normalizedOrders.slice(0, 5);
         this.lowStockProductsList = lowStockProducts.slice(0, 6);
         this.loading = false;
-      },
-      error: () => {
+        this.cdr.detectChanges();
+      });
+    } catch {
+      this.zone.run(() => {
         this.error = 'Could not load admin metrics.';
         this.loading = false;
-      },
-    });
+        this.cdr.detectChanges();
+      });
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
   }
 
   goProducts() {

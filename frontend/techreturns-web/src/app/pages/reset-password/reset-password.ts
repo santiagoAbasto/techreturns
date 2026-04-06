@@ -19,6 +19,7 @@ import { environment } from '../../../environments/environment';
   styleUrl: './reset-password.scss',
 })
 export class ResetPassword {
+  readonly codeLength = 8;
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -33,7 +34,10 @@ export class ResetPassword {
 
   form = this.fb.group(
     {
-      token: [this.token ?? '', [Validators.required, Validators.minLength(6)]],
+      token: [
+        this.token ?? '',
+        [Validators.required, Validators.minLength(this.codeLength)],
+      ],
       password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
     },

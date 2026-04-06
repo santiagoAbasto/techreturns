@@ -76,9 +76,8 @@ export const routes: Routes = [
   ========================= */
   {
     path: 'dashboard',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./pages/dashboard/dashboard').then(m => m.Dashboard),
+    pathMatch: 'full',
+    redirectTo: 'account',
   },
   {
     path: 'account',
