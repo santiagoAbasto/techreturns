@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -11,6 +11,7 @@ import { Order } from '../../core/models/order.model';
   standalone: true,
   selector: 'app-admin-order-detail',
   imports: [CommonModule, RouterLink, DatePipe, CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin-order-detail.html',
 })
 export class AdminOrderDetail implements OnInit {

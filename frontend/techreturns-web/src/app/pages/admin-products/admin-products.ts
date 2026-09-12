@@ -6,6 +6,7 @@ import {
   NgZone,
   OnInit,
   PLATFORM_ID,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, CurrencyPipe, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
@@ -117,6 +118,7 @@ import { environment } from '../../../environments/environment';
       </section>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .admin-products {
       display: grid;

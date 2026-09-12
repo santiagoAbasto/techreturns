@@ -12,10 +12,6 @@ import { MailModule } from './mail/mail.module';
 import { PaymentsModule } from './payments/payments.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 
-
-
-
-
 @Module({
   imports: [
     // ENV
@@ -61,4 +57,4 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

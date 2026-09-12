@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -12,6 +12,7 @@ import { OrderPaymentService } from '../../core/services/order-payment.service';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './checkout.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './checkout.scss',
 })
 export class Checkout {

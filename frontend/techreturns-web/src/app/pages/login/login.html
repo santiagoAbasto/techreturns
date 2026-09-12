@@ -1,111 +1,165 @@
-<div class="auth-container">
-  <div class="auth-layout">
-    <section class="auth-showcase">
-      <span class="eyebrow">Refurbished commerce</span>
-      <h1>Sign in and pick up where you left off</h1>
-      <p>
-        Review past orders, continue checkout, manage your account and keep every
-        purchase in one secure workspace.
-      </p>
+<div class="auth-shell">
+  <div class="auth-grid">
 
-      <div class="showcase-grid">
-        <article class="showcase-card">
-          <strong>Fast order tracking</strong>
-          <span>Open invoices, statuses and shipping updates in seconds.</span>
-        </article>
-        <article class="showcase-card">
-          <strong>Email code recovery</strong>
-          <span>Reset access with a verification code sent to your inbox.</span>
-        </article>
-        <article class="showcase-card">
-          <strong>Protected checkout</strong>
-          <span>Secure Stripe payments and saved order history across devices.</span>
-        </article>
+    <!-- ── LEFT PANEL ─────────────────────────────────────────── -->
+    <section class="showcase">
+      <div class="showcase-top">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+            <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>TechReturns</span>
+        </div>
+      </div>
+
+      <div class="showcase-body">
+        <h1>Your account,<br>your orders.</h1>
+        <p>Sign in to review past purchases, track shipments, and continue where you left off.</p>
+      </div>
+
+      <div class="feature-cards">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18">
+              <path d="M9 3H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9m-8 4l2.5 2.5L17 7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Order history</strong>
+            <span>Every purchase, invoice and status in one place.</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18">
+              <path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4ZM3 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Secure checkout</strong>
+            <span>Stripe-powered payments, saved to your account.</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="18">
+              <path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2Zm0 4v4l3 3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Recovery in seconds</strong>
+            <span>Reset your password via email verification.</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="auth-card">
-      <div class="brand-section">
-        <div class="logo-badge">TR</div>
-        <h2>Welcome back</h2>
-        <p class="subtitle">Secure access to your TechReturns account</p>
-      </div>
+    <!-- ── RIGHT PANEL — FORM ──────────────────────────────────── -->
+    <section class="form-panel">
+      <div class="form-shell">
+        <div class="form-core">
 
-      <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
-        <div class="alert success-alert" *ngIf="successMsg">
-          {{ successMsg }}
-        </div>
-        <div class="alert error-alert" *ngIf="errorMsg">
-          {{ errorMsg }}
-        </div>
-
-        <div class="form-group">
-          <label for="email">Email</label>
-          <div class="input-wrapper">
-            <input
-              id="email"
-              type="email"
-              formControlName="email"
-              placeholder="user@techreturns.com"
-              autocomplete="email"
-              [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
-            />
-          </div>
-          <span class="error-text" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
-            Enter a valid email address.
-          </span>
-        </div>
-
-        <div class="form-group">
-          <div class="label-row">
-            <label for="password">Password</label>
-            <button type="button" class="link-btn sm" (click)="goToForgotPassword()">Forgot password?</button>
-          </div>
-          <div class="input-wrapper">
-            <input
-              id="password"
-              type="password"
-              formControlName="password"
-              placeholder="••••••••"
-              autocomplete="current-password"
-              [class.is-invalid]="form.get('password')?.touched && form.get('password')?.invalid"
-            />
-          </div>
-          <span class="error-text" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
-            Enter your password to continue.
-          </span>
-        </div>
-
-        <div class="security-strip">
-          <span>Encrypted session</span>
-          <span>24/7 support</span>
-          <span>Email recovery</span>
-        </div>
-
-        <button class="primary-btn" type="submit" [disabled]="loading || form.invalid">
-          <span *ngIf="!loading">Sign in</span>
-          <span *ngIf="loading" class="loader">Checking access…</span>
-        </button>
-
-        <div class="divider">
-          <span>New to TechReturns?</span>
-        </div>
-
-        <button type="button" class="secondary-btn" (click)="goToRegister()">
-          Create account
-        </button>
-
-        <footer class="auth-footer">
-          <div class="demo-box">
-            <p class="demo-title">Demo accounts</p>
-            <div class="demo-grid">
-              <span><b>Admin:</b> admin@techreturns.com</span>
-              <span><b>User:</b> user@techreturns.com</span>
+          <div class="form-brand">
+            <div class="form-logo">TR</div>
+            <div>
+              <h2>Welcome back</h2>
+              <p class="form-sub">Sign in to your TechReturns account</p>
             </div>
           </div>
-          <p class="legal-text">Protected by TechReturns account security and 256-bit transport encryption.</p>
-        </footer>
-      </form>
+
+          <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+
+            <!-- Alerts -->
+            <div class="alert-success" *ngIf="successMsg">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M2 8a6 6 0 1 0 12 0A6 6 0 0 0 2 8Zm4 2l1.5 1.5L11 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ successMsg }}
+            </div>
+            <div class="alert-error" *ngIf="errorMsg">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 4v3m0 2.5v.5" stroke-linecap="round"/>
+              </svg>
+              {{ errorMsg }}
+            </div>
+
+            <!-- Email -->
+            <div class="form-field">
+              <label for="email">Email address</label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                [class.invalid]="form.get('email')?.touched && form.get('email')?.invalid"
+              />
+              <span class="field-error" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">
+                Enter a valid email address.
+              </span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="password">Password</label>
+                <button type="button" class="forgot-link" (click)="goToForgotPassword()">Forgot password?</button>
+              </div>
+              <input
+                id="password"
+                type="password"
+                formControlName="password"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                [class.invalid]="form.get('password')?.touched && form.get('password')?.invalid"
+              />
+              <span class="field-error" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+                Enter your password.
+              </span>
+            </div>
+
+            <!-- Submit -->
+            <button class="submit-btn" type="submit" [disabled]="loading || form.invalid">
+              <span *ngIf="!loading">Sign in</span>
+              <span *ngIf="loading" class="loading-state">
+                <svg class="spin" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="14">
+                  <path d="M8 2a6 6 0 1 0 6 6" stroke-linecap="round"/>
+                </svg>
+                Signing in…
+              </span>
+            </button>
+
+            <!-- Divider -->
+            <div class="form-divider">
+              <span>New to TechReturns?</span>
+            </div>
+
+            <button type="button" class="register-btn" (click)="goToRegister()">
+              Create an account
+            </button>
+
+            <!-- Footer -->
+            <div class="form-footer">
+              <div class="demo-panel">
+                <p class="demo-label">Demo credentials</p>
+                <div class="demo-rows">
+                  <div class="demo-row">
+                    <span class="demo-role">Admin</span>
+                    <span class="demo-cred">admin@techreturns.com · Admin123!</span>
+                  </div>
+                  <div class="demo-row">
+                    <span class="demo-role">User</span>
+                    <span class="demo-cred">user@techreturns.com · User123!</span>
+                  </div>
+                </div>
+              </div>
+              <p class="legal">256-bit encryption · SOC 2 compliant · Stripe secured</p>
+            </div>
+
+          </form>
+        </div>
+      </div>
     </section>
+
   </div>
 </div>

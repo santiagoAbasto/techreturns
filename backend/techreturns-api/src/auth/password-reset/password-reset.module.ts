@@ -9,9 +9,6 @@ import { MailModule } from '../../mail/mail.module';
     MailModule, // 👈 IMPORTÁS EL MÓDULO, NO EL SERVICIO
   ],
   controllers: [PasswordResetController],
-  providers: [
-    PasswordResetService,
-    PrismaService,
-  ],
+  providers: [PasswordResetService, PrismaService],
 })
 export class PasswordResetModule {}

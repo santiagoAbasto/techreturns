@@ -1,11 +1,13 @@
 {
   "compilerOptions": {
     /* === CORE === */
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "target": "ES2021",
+    "types": ["node", "jest"],
 
     /* === OUTPUT === */
+    "rootDir": "./",
     "outDir": "./dist",
     "sourceMap": true,
     "incremental": true,
@@ -26,7 +28,8 @@
 
   /* 🔴 CLAVE PARA TU ERROR */
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "test/**/*.ts"
   ],
 
   "exclude": [

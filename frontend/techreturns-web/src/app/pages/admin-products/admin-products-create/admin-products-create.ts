@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,7 @@ type ImagePreview = {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './admin-products-create.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-products-create.scss',
 })
 export class AdminProductsCreate {

@@ -6,6 +6,7 @@ import {
   NgZone,
   OnInit,
   PLATFORM_ID,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -104,6 +105,7 @@ import { environment } from '../../../../environments/environment';
       </section>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .editor-shell {
       display: grid;

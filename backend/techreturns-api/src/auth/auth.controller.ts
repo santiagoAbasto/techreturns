@@ -1,17 +1,11 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Req,
-  UseGuards,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Req, UseGuards, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from './types/authenticated-request';
 
 @Controller('auth')
 export class AuthController {
@@ -29,10 +23,7 @@ export class AuthController {
     },
   })
   async login(@Body() dto: LoginDto) {
-    const result = await this.authService.login(
-      dto.email,
-      dto.password,
-    );
+    const result = await this.authService.login(dto.email, dto.password);
 
     return {
       access_token: result.accessToken,
@@ -60,8 +51,7 @@ export class AuthController {
    * ===================================================== */
   @UseGuards(JwtAuthGuard)
   @Get('me')
-  me(@Req() req: any) {
+  me(@Req() req: AuthenticatedRequest) {
     return this.authService.me(req.user.id);
   }
-
 }

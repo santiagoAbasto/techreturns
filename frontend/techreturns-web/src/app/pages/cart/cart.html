@@ -1,97 +1,163 @@
-<section class="cart-page" *ngIf="cart$ | async as items">
-  <section class="auth-gate" *ngIf="!isAuthenticated">
-    <span class="eyebrow">Sign in required</span>
-    <h1>Sign in to access your cart</h1>
-    <p>
-      For account security, your active cart is only available while you are logged in.
-      Start a secure session to review items and continue to checkout.
-    </p>
+<div class="cart-page" *ngIf="cart$ | async as items">
 
-    <div class="auth-actions">
-      <button class="checkout" type="button" (click)="goLogin()">Sign in to continue</button>
-      <a routerLink="/" class="continue primary">Back to catalog</a>
+  <!-- ── AUTH GATE ─────────────────────────────────────────────── -->
+  <section class="auth-gate" *ngIf="!isAuthenticated">
+    <div class="auth-gate-inner">
+      <div class="auth-gate-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M16 10V7a4 4 0 0 0-8 0v3M5 10h14l1 11H4L5 10Z" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="gate-badge">Cart access required</span>
+      <h1>Sign in to view your cart</h1>
+      <p>Your cart is saved securely to your account. Sign in to review items and continue to checkout.</p>
+      <div class="gate-actions">
+        <button class="btn-cta" type="button" (click)="goLogin()">
+          Sign in to continue
+          <span class="btn-icon">→</span>
+        </button>
+        <a routerLink="/" class="btn-outline">Back to catalog</a>
+      </div>
     </div>
   </section>
 
+  <!-- ── AUTHENTICATED CART ─────────────────────────────────────── -->
   <ng-container *ngIf="isAuthenticated">
-  <header class="page-head">
-    <div>
-      <span class="eyebrow">Cart</span>
-      <h1>Review your order</h1>
-      <p>{{ itemsCount }} items selected for checkout</p>
-    </div>
-    <a routerLink="/" class="continue">Continue shopping</a>
-  </header>
 
-  <ng-container *ngIf="items.length; else emptyCart">
-    <div class="grid">
-      <section class="items-panel">
-        <article class="item" *ngFor="let it of items">
-          <div class="thumb">
-            <img [src]="img(it)" [alt]="it.title" />
-          </div>
+    <!-- Page header -->
+    <header class="page-head">
+      <div class="head-text">
+        <span class="page-badge">Cart</span>
+        <h1>Review your order</h1>
+        <p class="head-sub">{{ itemsCount }} {{ itemsCount === 1 ? 'item' : 'items' }} selected for checkout</p>
+      </div>
+      <a routerLink="/" class="back-link">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+          <path d="M10 3L5 8l5 5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Continue shopping
+      </a>
+    </header>
 
-          <div class="details">
-            <h3>{{ it.title }}</h3>
-            <p class="price-line">{{ fmt(it.price) }} each</p>
-            <p class="stock" *ngIf="it.stock">Stock available: {{ it.stock }}</p>
+    <!-- Filled cart -->
+    <ng-container *ngIf="items.length; else emptyCart">
+      <div class="cart-layout">
 
-            <div class="qty">
-              <button type="button" (click)="dec(it.productId)">−</button>
-              <span>{{ it.quantity }}</span>
-              <button type="button" (click)="inc(it.productId)">+</button>
+        <!-- Items panel -->
+        <section class="items-panel">
+          <article class="cart-item" *ngFor="let it of items">
+            <!-- Thumb -->
+            <div class="item-thumb">
+              <img [src]="img(it)" [alt]="it.title" loading="lazy" />
             </div>
 
-            <button class="remove" type="button" (click)="remove(it.productId)">
-              Remove
-            </button>
+            <!-- Details -->
+            <div class="item-details">
+              <h3 class="item-title">{{ it.title }}</h3>
+              <p class="item-price">{{ fmt(it.price) }} each</p>
+              <p class="item-stock" *ngIf="it.stock">{{ it.stock }} in stock</p>
+
+              <div class="item-controls">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-btn" (click)="dec(it.productId)" aria-label="Decrease quantity">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="12"><path d="M3 8h10"/></svg>
+                  </button>
+                  <span class="qty-value">{{ it.quantity }}</span>
+                  <button type="button" class="qty-btn" (click)="inc(it.productId)" aria-label="Increase quantity">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="12"><path d="M8 3v10M3 8h10"/></svg>
+                  </button>
+                </div>
+                <button class="remove-btn" type="button" (click)="remove(it.productId)">
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            <!-- Line total -->
+            <div class="item-total">{{ fmt(lineTotal(it)) }}</div>
+          </article>
+        </section>
+
+        <!-- Order summary -->
+        <aside class="summary-panel">
+          <div class="summary-shell">
+            <div class="summary-core">
+              <h2 class="summary-title">Order summary</h2>
+
+              <div class="summary-rows">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <strong>{{ fmt(subtotal) }}</strong>
+                </div>
+                <div class="summary-row">
+                  <span>Shipping</span>
+                  <strong>{{ shipping === 0 ? 'Free' : fmt(shipping) }}</strong>
+                </div>
+                <div class="summary-row muted">
+                  <span>Taxes</span>
+                  <span>Calculated at checkout</span>
+                </div>
+              </div>
+
+              <div class="summary-divider"></div>
+
+              <div class="summary-total">
+                <span>Estimated total</span>
+                <strong>{{ fmt(estimatedTotal) }}</strong>
+              </div>
+
+              <button class="checkout-btn" (click)="goCheckout()">
+                Proceed to checkout
+                <span class="checkout-icon">→</span>
+              </button>
+
+              <button class="clear-btn" type="button" (click)="clear()">
+                Clear cart
+              </button>
+
+              <!-- Trust items -->
+              <div class="trust-list">
+                <div class="trust-row">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                    <path d="M8 2l1.8 3.6L14 6.3l-3 2.9.7 4.1L8 11.3l-3.7 2 .7-4.1-3-2.9 4.2-.7L8 2Z" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>Secured by Stripe</span>
+                </div>
+                <div class="trust-row">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                    <path d="M8 1a5 5 0 0 1 5 5c0 3.5-5 9-5 9S3 9.5 3 6a5 5 0 0 1 5-5Z" stroke-linecap="round"/>
+                    <circle cx="8" cy="6" r="1.5"/>
+                  </svg>
+                  <span>Free shipping over $200</span>
+                </div>
+                <div class="trust-row">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                    <path d="M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0ZM8 5v3l2 2" stroke-linecap="round"/>
+                  </svg>
+                  <span>30-day returns on all orders</span>
+                </div>
+              </div>
+            </div>
           </div>
+        </aside>
+      </div>
+    </ng-container>
 
-          <strong class="line-total">{{ fmt(lineTotal(it)) }}</strong>
-        </article>
-      </section>
-
-      <aside class="summary-card">
-        <h2>Order summary</h2>
-
-        <div class="row">
-          <span>Subtotal</span>
-          <strong>{{ fmt(subtotal) }}</strong>
+    <!-- Empty cart -->
+    <ng-template #emptyCart>
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" width="48">
+            <path d="M6 6h4l6 24h20l4-16H14" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="20" cy="36" r="2.5"/>
+            <circle cx="32" cy="36" r="2.5"/>
+          </svg>
         </div>
+        <h2>Your cart is empty</h2>
+        <p>Add products from the catalog to start a faster checkout experience.</p>
+        <a routerLink="/" class="btn-cta">Browse products</a>
+      </div>
+    </ng-template>
 
-        <div class="row">
-          <span>Shipping</span>
-          <strong>{{ shipping === 0 ? 'Free or calculated at checkout' : fmt(shipping) }}</strong>
-        </div>
-
-        <div class="row note">
-          <span>Taxes</span>
-          <span>Calculated by Stripe</span>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="row total">
-          <span>Estimated total</span>
-          <strong>{{ fmt(estimatedTotal) }}</strong>
-        </div>
-
-        <button class="checkout" (click)="goCheckout()">Proceed to checkout</button>
-        <button class="clear" type="button" (click)="clear()">Clear cart</button>
-
-        <p class="hint">
-          Free shipping applies automatically when eligible. Final total is confirmed securely during payment.
-        </p>
-      </aside>
-    </div>
   </ng-container>
-
-  <ng-template #emptyCart>
-    <section class="empty-card">
-      <h2>Your cart is empty</h2>
-      <p>Add products from the catalog to start a faster checkout flow.</p>
-      <a routerLink="/" class="continue primary">Browse products</a>
-    </section>
-  </ng-template>
-  </ng-container>
-</section>
+</div>

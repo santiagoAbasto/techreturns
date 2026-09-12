@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subscription, timer, of } from 'rxjs';
@@ -138,6 +138,7 @@ import { OrderUserService } from '../../core/services/order-user.service';
         </section>
       </section>
 		  `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
         .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 56px}
         .hero-card,.surface-card,.state-card{border:1px solid #d5d9d9;background:#fff;box-shadow:0 12px 28px rgba(15,17,17,.08);border-radius:28px}

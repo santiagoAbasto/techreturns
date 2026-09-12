@@ -1,0 +1,12 @@
+{
+  "name": "techreturns-workspace",
+  "private": true,
+  "scripts": {
+    "db": "docker compose up -d db",
+    "api": "docker compose up -d api",
+    "web": "docker compose up -d web",
+    "up": "docker compose up -d db api web",
+    "logs:api": "docker logs --tail 120 techreturns-api",
+    "logs:web": "docker logs --tail 120 techreturns-web"
+  }
+}

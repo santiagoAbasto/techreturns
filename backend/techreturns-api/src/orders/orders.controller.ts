@@ -19,10 +19,11 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import type { AuthenticatedRequest } from '../auth/types/authenticated-request';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) { }
+  constructor(private readonly orders: OrdersService) {}
 
   /* =====================================================
      CHECKOUT — CREATE ORDER
@@ -30,7 +31,7 @@ export class OrdersController {
   ===================================================== */
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(@Req() req, @Body() dto: CreateOrderDto) {
+  create(@Req() req: AuthenticatedRequest, @Body() dto: CreateOrderDto) {
     return this.orders.create(req.user.id, dto);
   }
 
@@ -41,7 +42,10 @@ export class OrdersController {
   ===================================================== */
   @Post(':id/checkout')
   @UseGuards(JwtAuthGuard)
-  createCheckoutSession(@Param('id') id: string, @Req() req) {
+  createCheckoutSession(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.orders.createCheckoutSession(id, req.user.id, req.user.role);
   }
 
@@ -61,7 +65,10 @@ export class OrdersController {
   @Patch('admin/:id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  updateOrderStatus(@Param('id') id: string, @Body() dto: UpdateOrderStatusDto) {
+  updateOrderStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
     return this.orders.updateOrderStatus(id, dto.status);
   }
 
@@ -71,7 +78,10 @@ export class OrdersController {
   ===================================================== */
   @Get('by-session/:sessionId')
   @UseGuards(JwtAuthGuard)
-  getByCheckoutSession(@Param('sessionId') sessionId: string, @Req() req) {
+  getByCheckoutSession(
+    @Param('sessionId') sessionId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.orders.getOrderByCheckoutSessionId(
       sessionId,
       req.user.id,
@@ -86,7 +96,7 @@ export class OrdersController {
   // GET /orders
   @Get()
   @UseGuards(JwtAuthGuard)
-  getMyOrders(@Req() req) {
+  getMyOrders(@Req() req: AuthenticatedRequest) {
     return this.orders.getMyOrders(req.user.id);
   }
 
@@ -95,7 +105,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   downloadInvoice(
     @Param('id') id: string,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
     return this.orders.generateInvoicePdf(id, req.user.id, req.user.role, res);
@@ -104,7 +114,7 @@ export class OrdersController {
   // GET /orders/:id  (⚠️ SIEMPRE AL FINAL)
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  getOrderById(@Param('id') id: string, @Req() req) {
+  getOrderById(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.orders.getOrderById(id, req.user.id, req.user.role);
   }
 }

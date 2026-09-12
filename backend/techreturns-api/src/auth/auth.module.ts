@@ -13,7 +13,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [
-    ConfigModule,  
+    ConfigModule,
     PassportModule,
     PrismaModule,
     PasswordResetModule,
@@ -22,8 +22,7 @@ import { PrismaModule } from '../prisma/prisma.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const expiresIn =
-          config.get<string>('JWT_EXPIRES_IN') ?? '7d';
+        const expiresIn = config.get<string>('JWT_EXPIRES_IN') ?? '7d';
 
         return {
           secret: config.get<string>('JWT_SECRET'),
@@ -38,8 +37,8 @@ import { PrismaModule } from '../prisma/prisma.module';
   providers: [AuthService, JwtStrategy],
   exports: [
     AuthService,
-    JwtModule,      // 👈 CLAVE para otros módulos
-    PassportModule // 👈 CLAVE para guards
+    JwtModule, // 👈 CLAVE para otros módulos
+    PassportModule, // 👈 CLAVE para guards
   ],
 })
 export class AuthModule {}

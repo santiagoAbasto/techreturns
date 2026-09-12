@@ -4,15 +4,12 @@ import {
   Injectable,
   NotFoundException,
   InternalServerErrorException, // ✅ FALTA ESTE
-
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import { Response } from 'express';
 import { StripeService } from '../payments/stripe.service';
-
-
 
 // ===============================
 // LOGO BASE64 (PEGAR AQUÍ)
@@ -26,13 +23,12 @@ iVBORw0KGgoAAAANSUhEUgAACTsAAAk7CAYAAAAr8InlAAAACXBIWXMAAC4jAAAuIwF4pT92AAAgAElE
 const FREE_SHIPPING_THRESHOLD = 200;
 const STANDARD_SHIPPING_COST = 15;
 
-
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly stripe: StripeService,
-  ) { }
+  ) {}
   /* =====================================================
    * CREATE ORDER (CHECKOUT)
    * ===================================================== */
@@ -62,8 +58,8 @@ export class OrdersService {
     });
 
     if (products.length !== productIds.length) {
-      const found = new Set(products.map(p => p.id));
-      const missing = productIds.filter(id => !found.has(id));
+      const found = new Set(products.map((p) => p.id));
+      const missing = productIds.filter((id) => !found.has(id));
       throw new NotFoundException(
         `Producto(s) no encontrado(s): ${missing.join(', ')}`,
       );
@@ -75,7 +71,7 @@ export class OrdersService {
     const outOfStock: string[] = [];
 
     for (const p of products) {
-      const need = qtyByProduct.get(p.id)!;
+      const need = qtyByProduct.get(p.id);
       if (need <= 0 || p.stock < need) {
         outOfStock.push(`${p.title} (stock ${p.stock})`);
       }
@@ -90,8 +86,8 @@ export class OrdersService {
     /* =========================
        ARMAR ITEMS (SNAPSHOT)
        ========================= */
-    const itemsData = products.map(p => {
-      const quantity = qtyByProduct.get(p.id)!;
+    const itemsData = products.map((p) => {
+      const quantity = qtyByProduct.get(p.id);
       const unitPrice = Number(p.price);
       const subtotal = unitPrice * quantity;
 
@@ -107,10 +103,7 @@ export class OrdersService {
     /* =========================
        SUBTOTAL REAL (SERVER)
        ========================= */
-    const subtotalNumber = itemsData.reduce(
-      (acc, it) => acc + it.subtotal,
-      0,
-    );
+    const subtotalNumber = itemsData.reduce((acc, it) => acc + it.subtotal, 0);
 
     // ⚠️ Stripe calculará estos valores luego
     const orderNumber = `TR-${new Date().getFullYear()}-${Date.now()}`;
@@ -142,7 +135,7 @@ export class OrdersService {
 
       // ✅ DESCONTAR STOCK CORRECTAMENTE
       for (const p of products) {
-        const dec = qtyByProduct.get(p.id)!;
+        const dec = qtyByProduct.get(p.id);
         await tx.product.update({
           where: { id: p.id },
           data: { stock: { decrement: dec } },
@@ -156,11 +149,7 @@ export class OrdersService {
   /* =====================================================
    * CREATE STRIPE CHECKOUT SESSION (PROD READY)
    * ===================================================== */
-  async createCheckoutSession(
-    orderId: string,
-    userId: string,
-    role: string,
-  ) {
+  async createCheckoutSession(orderId: string, userId: string, role: string) {
     console.log('🟢 STRIPE CHECKOUT INIT', orderId);
 
     const order = await this.prisma.order.findUnique({
@@ -202,31 +191,31 @@ export class OrdersService {
         shipping_options:
           subtotal >= FREE_SHIPPING_THRESHOLD
             ? [
-              {
-                shipping_rate_data: {
-                  display_name: 'Free shipping',
-                  type: 'fixed_amount',
-                  fixed_amount: {
-                    amount: 0,
-                    currency: 'usd',
+                {
+                  shipping_rate_data: {
+                    display_name: 'Free shipping',
+                    type: 'fixed_amount',
+                    fixed_amount: {
+                      amount: 0,
+                      currency: 'usd',
+                    },
                   },
                 },
-              },
-            ]
+              ]
             : [
-              {
-                shipping_rate_data: {
-                  display_name: 'Standard shipping',
-                  type: 'fixed_amount',
-                  fixed_amount: {
-                    amount: STANDARD_SHIPPING_COST * 100,
-                    currency: 'usd',
+                {
+                  shipping_rate_data: {
+                    display_name: 'Standard shipping',
+                    type: 'fixed_amount',
+                    fixed_amount: {
+                      amount: STANDARD_SHIPPING_COST * 100,
+                      currency: 'usd',
+                    },
                   },
                 },
-              },
-            ],
+              ],
 
-        line_items: order.items.map(it => ({
+        line_items: order.items.map((it) => ({
           price_data: {
             currency: 'usd',
             unit_amount: Math.round(Number(it.unitPrice) * 100),
@@ -349,8 +338,10 @@ export class OrdersService {
               }
             }
           }
-        } catch (error) {
-          console.warn('⚠️ Could not enrich invoice with Stripe payment details');
+        } catch {
+          console.warn(
+            '⚠️ Could not enrich invoice with Stripe payment details',
+          );
         }
       }
 
@@ -397,10 +388,13 @@ export class OrdersService {
       const negMoney = (n: number) =>
         `-$${Math.abs(Number(n || 0)).toFixed(2)}`;
 
-      const shippingLabel = shippingAmount === 0 ? '$0.00' : money(shippingAmount);
+      const shippingLabel =
+        shippingAmount === 0 ? '$0.00' : money(shippingAmount);
 
       const deliveredLabel =
-        order.status === OrderStatus.PAID ? 'Items and fulfillment' : 'Order Items';
+        order.status === OrderStatus.PAID
+          ? 'Items and fulfillment'
+          : 'Order Items';
 
       /* =========================
          HTML
@@ -806,15 +800,15 @@ body{
 
     <article class="surface-card">
       <div class="inner">
-        ${order.items.map(i => {
-          const qty = Number(i.quantity ?? 1);
-          const subtotal = Number(i.subtotal ?? Number(i.unitPrice) * qty);
-          const img =
-            i.product?.images?.[0]?.url
+        ${order.items
+          .map((i) => {
+            const qty = Number(i.quantity ?? 1);
+            const subtotal = Number(i.subtotal ?? Number(i.unitPrice) * qty);
+            const img = i.product?.images?.[0]?.url
               ? `<img src="${i.product.images[0].url}" alt="${i.title}" />`
               : `<span style="color:#95a0ad;font-size:11px;">No image</span>`;
 
-          return `
+            return `
           <div class="item">
             <div class="thumb">${img}</div>
             <div>
@@ -826,7 +820,8 @@ body{
             <div class="price">${money(subtotal)}</div>
           </div>
           `;
-        }).join('')}
+          })
+          .join('')}
       </div>
     </article>
 
@@ -861,7 +856,8 @@ body{
       });
 
       const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
+      await page.waitForNetworkIdle({ idleTime: 500, timeout: 5000 });
 
       const pdf = await page.pdf({
         format: 'A4',
@@ -883,7 +879,6 @@ body{
       throw new InternalServerErrorException('Error al generar el invoice');
     }
   }
-
 
   /* =====================================================
    * QUERIES
@@ -946,7 +941,7 @@ body{
       tax: number;
       shipping: number;
       currency: string;
-      shippingAddress: any;
+      shippingAddress: Prisma.InputJsonValue;
     },
   ) {
     const order = await this.prisma.order.findUnique({
@@ -979,10 +974,7 @@ body{
   /* =====================================================
    * STRIPE – CHECKOUT SESSION (FAILED / EXPIRED)
    * ===================================================== */
-  async markCheckoutFailed(
-    orderId: string,
-    checkoutSessionId?: string,
-  ) {
+  async markCheckoutFailed(orderId: string, checkoutSessionId?: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
     });
@@ -1021,4 +1013,4 @@ body{
 
     return order;
   }
-} 
+}

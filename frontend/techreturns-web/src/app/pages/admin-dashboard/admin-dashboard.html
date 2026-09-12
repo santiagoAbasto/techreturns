@@ -1,70 +1,157 @@
 <div class="dashboard">
-  <section class="hero">
-    <div>
-      <span class="section-label">Admin metrics</span>
-      <h2>Control tower for catalog, orders and revenue</h2>
-      <p>
-        Dedicated backoffice view. Customer shopping happens on the public storefront;
-        this space is only for operating the business.
-      </p>
-    </div>
 
-    <div class="hero-actions">
-      <button class="btn-primary" (click)="goProducts()">Manage catalog</button>
-      <button class="btn-secondary" (click)="goOrders()">Review orders</button>
+  <!-- ── HEADER ─────────────────────────────────────────────── -->
+  <section class="dash-header">
+    <div class="dash-header-left">
+      <span class="dash-badge">Admin</span>
+      <h1>Control Center</h1>
+      <p>Real-time overview of revenue, orders, and inventory health.</p>
+    </div>
+    <div class="dash-actions">
+      <button class="action-btn-primary" (click)="goProducts()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+          <path d="M8 1v14M1 8h14" stroke-linecap="round"/>
+        </svg>
+        Manage catalog
+      </button>
+      <button class="action-btn-secondary" (click)="goOrders()">
+        Review orders
+      </button>
     </div>
   </section>
 
-  <div class="state-card" *ngIf="loading">Loading dashboard metrics...</div>
-  <div class="state-card error" *ngIf="error">{{ error }}</div>
+  <!-- ── LOADING ─────────────────────────────────────────────── -->
+  <div class="state-panel" *ngIf="loading">
+    <div class="skeleton-stats">
+      <div class="skeleton-stat skeleton" *ngFor="let i of [1,2,3,4,5,6]"></div>
+    </div>
+  </div>
+  <div class="state-panel error-panel" *ngIf="error">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" width="24">
+      <circle cx="10" cy="10" r="8"/>
+      <path d="M10 6v4m0 3v1" stroke-linecap="round"/>
+    </svg>
+    <span>{{ error }}</span>
+  </div>
 
   <ng-container *ngIf="!loading && !error">
+
+    <!-- ── STATS GRID ──────────────────────────────────────────── -->
     <section class="stats-grid">
-      <article class="stat-card emphasis">
-        <span class="label">Paid revenue</span>
-        <strong>${{ metrics.revenue.toFixed(2) }}</strong>
-        <small>Captured from paid orders</small>
+
+      <!-- Revenue — hero card (dark) -->
+      <article class="stat-card hero-stat">
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Paid Revenue</span>
+            <div class="stat-icon revenue-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M8 2v12M5 5h4.5a2.5 2.5 0 0 1 0 5H5V5ZM5 10h5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">${{ metrics.revenue.toFixed(2) }}</strong>
+          <span class="stat-sub">Captured from paid orders</span>
+        </div>
       </article>
 
+      <!-- Total orders -->
       <article class="stat-card">
-        <span class="label">Total orders</span>
-        <strong>{{ metrics.totalOrders }}</strong>
-        <small>{{ metrics.pendingOrders }} pending confirmation</small>
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Total Orders</span>
+            <div class="stat-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M4 6h8M4 10h5M2 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">{{ metrics.totalOrders }}</strong>
+          <span class="stat-sub">{{ metrics.pendingOrders }} pending confirmation</span>
+        </div>
       </article>
 
+      <!-- AOV -->
       <article class="stat-card">
-        <span class="label">Average order value</span>
-        <strong>${{ metrics.avgOrderValue.toFixed(2) }}</strong>
-        <small>Based on paid orders</small>
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Avg. Order Value</span>
+            <div class="stat-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M2 12 8 4l3 4 2-3 3 7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">${{ metrics.avgOrderValue.toFixed(2) }}</strong>
+          <span class="stat-sub">Based on paid orders</span>
+        </div>
       </article>
 
+      <!-- Catalog coverage -->
       <article class="stat-card">
-        <span class="label">Catalog coverage</span>
-        <strong>{{ metrics.activeProducts }}/{{ metrics.totalProducts }}</strong>
-        <small>Active listings</small>
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Catalog Coverage</span>
+            <div class="stat-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3v4l3 2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">{{ metrics.activeProducts }}<span class="stat-denom">/{{ metrics.totalProducts }}</span></strong>
+          <span class="stat-sub">Active listings</span>
+        </div>
       </article>
 
-      <article class="stat-card warning">
-        <span class="label">Low stock alerts</span>
-        <strong>{{ metrics.lowStockProducts }}</strong>
-        <small>Products with 5 units or less</small>
+      <!-- Low stock — warning -->
+      <article class="stat-card warning-stat">
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Low Stock Alerts</span>
+            <div class="stat-icon warning-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M8 2L1 14h14L8 2Zm0 4v4m0 2v.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">{{ metrics.lowStockProducts }}</strong>
+          <span class="stat-sub">Products with ≤ 5 units</span>
+        </div>
       </article>
 
-      <article class="stat-card success">
-        <span class="label">Paid orders</span>
-        <strong>{{ metrics.paidOrders }}</strong>
-        <small>Ready for fulfilment or shipped flow</small>
+      <!-- Paid orders — success -->
+      <article class="stat-card success-stat">
+        <div class="stat-inner">
+          <div class="stat-top">
+            <span class="stat-label">Paid Orders</span>
+            <div class="stat-icon success-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="14">
+                <path d="M2 8a6 6 0 1 0 12 0A6 6 0 0 0 2 8Zm4 2l1.5 1.5L11 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <strong class="stat-value">{{ metrics.paidOrders }}</strong>
+          <span class="stat-sub">Ready for fulfilment</span>
+        </div>
       </article>
     </section>
 
+    <!-- ── CONTENT PANELS ──────────────────────────────────────── -->
     <section class="content-grid">
-      <article class="panel">
-        <div class="panel-head">
+
+      <!-- Recent orders table -->
+      <article class="data-panel">
+        <div class="panel-header">
           <div>
-            <span class="label">Recent orders</span>
-            <h3>Latest activity</h3>
+            <h2 class="panel-title">Recent Orders</h2>
+            <p class="panel-sub">Latest activity across all customers</p>
           </div>
-          <button type="button" class="panel-link" (click)="goOrders()">Open orders</button>
+          <button type="button" class="panel-link-btn" (click)="goOrders()">
+            View all
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12">
+              <path d="M3 7h8M7 3l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
 
         <div class="table-wrap" *ngIf="recentOrders.length; else noOrders">
@@ -79,48 +166,67 @@
             <tbody>
               <tr *ngFor="let order of recentOrders">
                 <td>
-                  <strong>{{ order.orderNumber }}</strong>
-                  <span>{{ order.createdAt | date:'mediumDate' }}</span>
+                  <strong class="order-num">{{ order.orderNumber }}</strong>
+                  <span class="order-date">{{ order.createdAt | date:'mediumDate' }}</span>
                 </td>
                 <td>
-                  <span class="status" [class]="order.status.toLowerCase()">
+                  <span class="status-badge" [class]="'status-' + order.status.toLowerCase()">
                     {{ order.status }}
                   </span>
                 </td>
-                <td>${{ orderTotal(order) }}</td>
+                <td class="order-total">${{ orderTotal(order) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <ng-template #noOrders>
-          <p class="empty">No orders yet.</p>
+          <div class="empty-panel">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" width="32">
+              <path d="M8 6h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM11 12h10M11 17h6" stroke-linecap="round"/>
+            </svg>
+            <p>No orders have been placed yet.</p>
+          </div>
         </ng-template>
       </article>
 
-      <article class="panel">
-        <div class="panel-head">
+      <!-- Low stock watchlist -->
+      <article class="data-panel">
+        <div class="panel-header">
           <div>
-            <span class="label">Inventory watchlist</span>
-            <h3>Products needing attention</h3>
+            <h2 class="panel-title">Inventory Watchlist</h2>
+            <p class="panel-sub">Products needing restocking</p>
           </div>
-          <button type="button" class="panel-link" (click)="goProducts()">Open catalog</button>
+          <button type="button" class="panel-link-btn" (click)="goProducts()">
+            Catalog
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" width="12">
+              <path d="M3 7h8M7 3l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
 
-        <div class="watchlist" *ngIf="lowStockProductsList.length; else noStockAlerts">
-          <div class="watch-item" *ngFor="let product of lowStockProductsList">
-            <div>
+        <div class="watchlist" *ngIf="lowStockProductsList.length; else healthyStock">
+          <div class="watch-row" *ngFor="let product of lowStockProductsList">
+            <div class="watch-info">
               <strong>{{ product.title }}</strong>
-              <span>SKU {{ product.sku }}</span>
+              <span>{{ product.sku }}</span>
             </div>
-            <span class="pill">{{ product.stock }} left</span>
+            <span class="stock-pill" [class.critical]="product.stock <= 2">
+              {{ product.stock }} left
+            </span>
           </div>
         </div>
 
-        <ng-template #noStockAlerts>
-          <p class="empty">Stock levels look healthy right now.</p>
+        <ng-template #healthyStock>
+          <div class="empty-panel">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" width="32">
+              <path d="M16 3a13 13 0 1 0 0 26A13 13 0 0 0 16 3Zm-5 14l3 3 6-7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>All stock levels look healthy.</p>
+          </div>
         </ng-template>
       </article>
+
     </section>
   </ng-container>
 </div>

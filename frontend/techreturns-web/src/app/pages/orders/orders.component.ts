@@ -3,6 +3,7 @@ import {
   inject,
   OnInit,
   ChangeDetectorRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -109,6 +110,7 @@ import { Order } from '../../core/models/order.model';
   </section>
 </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .orders-shell {
       max-width: 1280px;

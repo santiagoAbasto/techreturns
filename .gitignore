@@ -12,10 +12,13 @@ yarn-error.log*
 # ===== DIST / BUILD =====
 dist/
 build/
+*.tsbuildinfo
 
 # ===== ANGULAR =====
 .angular/
 .cache/
+.superpowers/
+graphify-out/
 
 # ===== NEST =====
 coverage/

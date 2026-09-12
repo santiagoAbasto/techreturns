@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 
@@ -20,6 +20,7 @@ import { ProductsService } from '../../../core/services/products.service';
     <input type="file" (change)="upload($event)" />
   </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .images { display:flex; gap:12px; margin-bottom:12px; }
     img { width:120px; border-radius:6px; }

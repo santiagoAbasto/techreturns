@@ -16,7 +16,7 @@ export class PasswordResetService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
-  ) { }
+  ) {}
 
   /* =====================================================
      ISO / OWASP PASSWORD POLICY

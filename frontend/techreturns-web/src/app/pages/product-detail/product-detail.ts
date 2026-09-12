@@ -6,8 +6,9 @@ import {
   NgZone,
   OnInit,
   PLATFORM_ID,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { CommonModule, CurrencyPipe, isPlatformBrowser } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { CartService } from '../../core/cart/cart.service';
@@ -18,8 +19,9 @@ import { environment } from '../../../environments/environment';
 @Component({
   standalone: true,
   selector: 'app-product-detail',
-  imports: [CommonModule, CurrencyPipe, RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './product-detail.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './product-detail.scss',
 })
 export class ProductDetail implements OnInit {
@@ -31,6 +33,7 @@ export class ProductDetail implements OnInit {
   loading = true;
   error: string | null = null;
   added = false;
+  quantity = 1;
 
   product: Product | null = null;
   selectedImage: string | null = null;
@@ -137,6 +140,18 @@ export class ProductDetail implements OnInit {
     setTimeout(() => {
       this.added = false;
     }, 1800);
+  }
+
+  increment() {
+    if (this.product && this.quantity < this.product.stock) {
+      this.quantity++;
+    }
+  }
+
+  decrement() {
+    if (this.quantity > 1) {
+      this.quantity--;
+    }
   }
 
   hasFreeShipping(): boolean {

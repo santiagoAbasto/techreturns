@@ -6,6 +6,7 @@ import {
   NgZone,
   OnInit,
   PLATFORM_ID,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { environment } from '../../../environments/environment';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './home.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './home.scss',
 })
 export class Home implements OnInit {
@@ -32,6 +34,7 @@ export class Home implements OnInit {
   loading = true;
   error: string | null = null;
   searchQuery = '';
+  selectedCategory = 'All';
 
   constructor(@Inject(PLATFORM_ID) private platformId: object) {
   }
@@ -55,7 +58,7 @@ export class Home implements OnInit {
     const timeoutId = window.setTimeout(() => controller.abort(), 5000);
     const url = new URL(`${environment.apiUrl}/products`);
     url.searchParams.set('page', '1');
-    url.searchParams.set('limit', '12');
+    url.searchParams.set('limit', '30');
 
     if (this.searchQuery) {
       url.searchParams.set('q', this.searchQuery);
@@ -93,6 +96,14 @@ export class Home implements OnInit {
       .finally(() => {
         window.clearTimeout(timeoutId);
       });
+  }
+
+  get filteredProducts(): Product[] {
+    if (this.selectedCategory === 'All') return this.products;
+    const cat = this.selectedCategory.toLowerCase();
+    return this.products.filter(p =>
+      (p as any).category?.toLowerCase() === cat
+    );
   }
 
   img(p: Product): string {

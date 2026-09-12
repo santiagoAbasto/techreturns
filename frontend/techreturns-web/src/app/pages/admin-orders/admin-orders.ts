@@ -6,6 +6,7 @@ import {
   NgZone,
   OnInit,
   PLATFORM_ID,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -123,6 +124,7 @@ import { environment } from '../../../environments/environment';
       </section>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .admin-orders {
       display: grid;

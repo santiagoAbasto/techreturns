@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Post,
-  Req,
-  Res,
-  HttpCode,
-} from '@nestjs/common';
+import { Controller, Post, Req, Res, HttpCode } from '@nestjs/common';
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
 import { OrdersService } from '../orders/orders.service';
@@ -31,10 +25,13 @@ export class WebhooksController {
   @Post('stripe')
   @HttpCode(200)
   async handleStripeWebhook(
-    @Req() req: Request,
+    @Req() req: Request<Record<string, string>, unknown, Buffer>,
     @Res() res: Response,
   ) {
-    const signature = req.headers['stripe-signature'];
+    const signatureHeader = req.headers['stripe-signature'];
+    const signature = Array.isArray(signatureHeader)
+      ? signatureHeader[0]
+      : signatureHeader;
 
     if (!signature) {
       console.error('❌ Missing stripe-signature header');
@@ -47,23 +44,23 @@ export class WebhooksController {
       event = this.stripe.webhooks.constructEvent(
         req.body, // ⚠️ RAW BODY (bodyParser desactivado)
         signature,
-        process.env.STRIPE_WEBHOOK_SECRET!,
+        process.env.STRIPE_WEBHOOK_SECRET,
       );
-    } catch (err: any) {
-      console.error('❌ Webhook signature verification failed:', err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Invalid signature';
+      console.error('❌ Webhook signature verification failed:', message);
+      return res.status(400).send(`Webhook Error: ${message}`);
     }
 
     console.log(`📩 Stripe event recibido: ${event.type}`);
 
     try {
       switch (event.type) {
-
         /* =========================
            CHECKOUT COMPLETADO
         ========================= */
         case 'checkout.session.completed': {
-          const session = event.data.object as Stripe.Checkout.Session;
+          const session = event.data.object;
 
           const orderId = session.metadata?.orderId;
           if (!orderId) {
@@ -92,15 +89,15 @@ export class WebhooksController {
 
           const shippingAddress = customerDetails?.address
             ? {
-              fullName: customerDetails.name,
-              phone: customerDetails.phone,
-              street: customerDetails.address.line1,
-              extra: customerDetails.address.line2,
-              city: customerDetails.address.city,
-              state: customerDetails.address.state,
-              zip: customerDetails.address.postal_code,
-              country: customerDetails.address.country,
-            }
+                fullName: customerDetails.name,
+                phone: customerDetails.phone,
+                street: customerDetails.address.line1,
+                extra: customerDetails.address.line2,
+                city: customerDetails.address.city,
+                state: customerDetails.address.state,
+                zip: customerDetails.address.postal_code,
+                country: customerDetails.address.country,
+              }
             : null;
 
           await this.ordersService.markPaidFromStripeCheckout(
@@ -117,7 +114,6 @@ export class WebhooksController {
 
           break;
         }
-
 
         /* =========================
            EVENTOS IGNORADOS

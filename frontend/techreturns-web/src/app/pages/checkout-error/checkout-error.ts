@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 
@@ -30,6 +30,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 	    </div>
 	  </section>
 	  `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
 	    .wrap{min-height:70vh;display:grid;place-items:center;padding:24px}
 	    .card{max-width:640px;width:100%;padding:28px;border-radius:28px;border:1px solid #d5d9d9;background:#fff;box-shadow:0 18px 42px rgba(15,17,17,.1)}

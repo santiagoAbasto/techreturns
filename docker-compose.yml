@@ -1,7 +1,4 @@
 services:
-  # =========================
-  # DATABASE
-  # =========================
   db:
     image: postgres:15
     container_name: techreturns-db
@@ -17,9 +14,45 @@ services:
     networks:
       - techreturns_net
 
-  # =========================
-  # PGADMIN
-  # =========================
+  api:
+    build:
+      context: ./backend/techreturns-api
+      dockerfile: Dockerfile
+    container_name: techreturns-api
+    restart: unless-stopped
+    env_file:
+      - ./backend/techreturns-api/.env
+    environment:
+      DATABASE_URL: postgres://techreturns:techreturns123@db:5432/techreturns
+      FRONTEND_URL: http://localhost:4200
+      CORS_ORIGINS: http://localhost:4200
+      NODE_ENV: production
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/techreturns-api/uploads:/app/uploads
+    networks:
+      - techreturns_net
+
+  web:
+    build:
+      context: ./frontend/techreturns-web
+      dockerfile: Dockerfile
+    container_name: techreturns-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      PORT: 4200
+      # Hosts aceptados por Angular SSR (separados por coma). Añade aquí tu dominio al desplegar.
+      NG_ALLOWED_HOSTS: localhost,127.0.0.1
+    ports:
+      - "4200:4200"
+    networks:
+      - techreturns_net
+
   pgadmin:
     image: dpage/pgadmin4
     container_name: techreturns-pgadmin
@@ -33,16 +66,8 @@ services:
       - db
     networks:
       - techreturns_net
-
-# =========================
-# VOLUMES
-# =========================
 volumes:
   techreturns_pgdata:
-
-# =========================
-# NETWORK
-# =========================
 networks:
   techreturns_net:
     driver: bridge

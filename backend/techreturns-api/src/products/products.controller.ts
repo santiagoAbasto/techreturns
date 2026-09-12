@@ -105,10 +105,7 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() dto: CreateProductDto,
-  ) {
+  update(@Param('id') id: string, @Body() dto: CreateProductDto) {
     return this.productsService.update(id, dto);
   }
 

@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, inject, OnDestroy } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,110 +13,170 @@ import { AuthUser } from '../../core/models/user.model';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
-    <header class="shell">
-      <div class="header">
-        <a routerLink="/" class="brand" aria-label="TechReturns storefront">
-          <span class="brand-mark">
-            <img
-              class="brand-logo"
-              [src]="logoSrc"
-              alt="TechReturns"
-              (error)="useFallbackLogo()"
-            />
-          </span>
+    <!-- ─── Amazon-style header ─── -->
+    <div class="amz-header">
+
+      <!-- ══ TOP BAR ══════════════════════════════════════════════ -->
+      <header class="top-bar">
+
+        <!-- Logo -->
+        <a routerLink="/" class="logo" aria-label="TechReturns home">
+          <svg class="logo-icon" width="32" height="32" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="6" fill="#E07B39"/>
+            <path d="M7 8h14v3.5h-4.5v9.5h-5V11.5H7V8z" fill="white"/>
+          </svg>
+          <div class="logo-text">
+            <span class="logo-name">TechReturns</span>
+            <svg class="logo-arc" viewBox="0 0 88 8" fill="none" aria-hidden="true">
+              <path d="M2 6 Q44 0 86 6" stroke="oklch(63% 0.165 55)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
         </a>
 
-        <button
-          type="button"
-          class="delivery"
-          (click)="openAddressModal(); $event.preventDefault(); $event.stopPropagation()"
-        >
-          <span class="delivery-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 21s6-5.12 6-11a6 6 0 1 0-12 0c0 5.88 6 11 6 11Z"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8" />
-            </svg>
-          </span>
-          <span class="delivery-copy">
-            <span class="delivery-label">{{ deliveryLabel$ | async }}</span>
-            <strong>{{ deliveryValue$ | async }}</strong>
-          </span>
+        <!-- Deliver to -->
+        <button class="deliver-btn" type="button" (click)="openAddressModal()" aria-label="Set delivery address">
+          <svg class="deliver-icon" width="14" height="18" viewBox="0 0 14 18" fill="none">
+            <path d="M7 0C3.686 0 1 2.686 1 6c0 4.418 6 12 6 12s6-7.582 6-12c0-3.314-2.686-6-6-6zm0 8.25A2.25 2.25 0 1 1 7 3.75a2.25 2.25 0 0 1 0 4.5z" fill="currentColor"/>
+          </svg>
+          <div class="deliver-text">
+            <span class="deliver-label">Deliver to</span>
+            <span class="deliver-value">{{ (deliveryValue$ | async) || 'Set address' }}</span>
+          </div>
         </button>
 
-        <form class="search" (submit)="goCatalogSearch(searchInput.value); $event.preventDefault()">
-          <button type="button" class="search-category">All</button>
+        <!-- Search bar -->
+        <form class="search-bar" (submit)="goCatalogSearch(searchInput.value); $event.preventDefault()">
+          <select class="search-cat" aria-label="Search category">
+            <option>All</option>
+            <option>Laptops</option>
+            <option>Phones</option>
+            <option>Tablets</option>
+            <option>Monitors</option>
+            <option>Audio</option>
+          </select>
+          <div class="search-divider"></div>
           <input
             #searchInput
-            type="search"
             class="search-input"
-            placeholder="Search refurbished devices, monitors and accessories"
-            aria-label="Search catalog"
+            type="search"
+            placeholder="Search TechReturns…"
+            aria-label="Search"
           />
-          <button type="submit" class="search-button" aria-label="Search">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" />
-              <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <button type="submit" class="search-btn" aria-label="Search">
+            <svg viewBox="0 0 20 20" fill="none" width="20" height="20">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </button>
         </form>
 
-        <div class="locale" aria-label="Locale">
-          <span class="flag">🇺🇸</span>
-          <span class="locale-code">EN</span>
-        </div>
+        <!-- Language selector -->
+        <button class="lang-btn" type="button" aria-label="Select language">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="12" aria-hidden="true">
+            <rect width="20" height="20" rx="2" fill="#1a237e"/>
+            <rect y="0" width="20" height="6.67" fill="#c62828"/>
+            <rect y="6.67" width="20" height="6.66" fill="white"/>
+            <rect y="13.33" width="20" height="6.67" fill="#c62828"/>
+          </svg>
+          <span class="lang-label">ES
+            <svg viewBox="0 0 10 6" fill="currentColor" width="8" height="5" style="display:inline;vertical-align:middle"><path d="M1 1l4 4 4-4"/></svg>
+          </span>
+        </button>
 
-        <ng-container *ngIf="user$ | async as user; else guestLinks">
-          <a routerLink="/account" class="account-link">
-            <span class="account-top">Hello, {{ firstName(user) }}</span>
-            <strong>Account & Lists</strong>
-          </a>
-
-          <a routerLink="/orders" class="orders-link">
-            <span class="account-top">Returns</span>
-            <strong>& Orders</strong>
-          </a>
-
-          <button class="signout-link" (click)="logout()">Sign out</button>
+        <!-- Account -->
+        <ng-container *ngIf="user$ | async as user; else guestAccount">
+          <div class="account-group">
+            <a routerLink="/account" class="acct-btn">
+              <span class="acct-top">Hello, {{ firstName(user) }}</span>
+              <span class="acct-main">Account &amp; Lists
+                <svg viewBox="0 0 12 12" fill="currentColor" width="10" height="10"><path d="M2 4l4 4 4-4"/></svg>
+              </span>
+            </a>
+          </div>
         </ng-container>
-
-        <ng-template #guestLinks>
-          <a routerLink="/login" class="account-link">
-            <span class="account-top">Hello, sign in</span>
-            <strong>Account & Lists</strong>
-          </a>
-
-          <a routerLink="/orders" class="orders-link">
-            <span class="account-top">Returns</span>
-            <strong>& Orders</strong>
-          </a>
+        <ng-template #guestAccount>
+          <div class="account-group">
+            <a routerLink="/login" class="acct-btn">
+              <span class="acct-top">Hello, sign in</span>
+              <span class="acct-main">Account &amp; Lists
+                <svg viewBox="0 0 12 12" fill="currentColor" width="10" height="10"><path d="M2 4l4 4 4-4"/></svg>
+              </span>
+            </a>
+          </div>
         </ng-template>
 
-        <a routerLink="/cart" class="cart-link" aria-label="Cart">
-          <span class="cart-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M2.5 4h2.3l2 9.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.7l2.1-6.6H7.1"
-                stroke="currentColor"
-                stroke-width="1.9"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <circle cx="10" cy="18.3" r="1.35" fill="currentColor" />
-              <circle cx="17.2" cy="18.3" r="1.35" fill="currentColor" />
-            </svg>
-            <span class="badge" *ngIf="itemsCount$ | async as c">{{ c }}</span>
-          </span>
-          <strong>Cart</strong>
+        <!-- Returns & Orders -->
+        <a routerLink="/orders" class="acct-btn orders-btn">
+          <span class="acct-top">Returns</span>
+          <span class="acct-main">&amp; Orders</span>
         </a>
-      </div>
-    </header>
 
+        <!-- Cart -->
+        <a routerLink="/cart" class="cart-btn" aria-label="Cart">
+          <div class="cart-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M16 10a4 4 0 0 1-8 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span class="cart-count" *ngIf="itemsCount$ | async as c">{{ c }}</span>
+          </div>
+          <span class="cart-label">Cart</span>
+        </a>
+
+        <!-- Mobile hamburger -->
+        <button
+          class="hamburger"
+          [class.is-open]="mobileMenuOpen"
+          (click)="mobileMenuOpen = !mobileMenuOpen"
+          aria-label="Menu"
+          type="button"
+        >
+          <span class="bar bar-1"></span>
+          <span class="bar bar-2"></span>
+          <span class="bar bar-3"></span>
+        </button>
+      </header>
+
+      <!-- ══ SECONDARY NAV ══════════════════════════════════════════ -->
+      <nav class="sub-nav" aria-label="Browse categories">
+        <button class="sub-all" type="button">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          All
+        </button>
+        <a routerLink="/" [queryParams]="{q:'deals'}" class="sub-link">Ofertas del Día</a>
+        <a routerLink="/" [queryParams]="{q:'laptop'}" class="sub-link">Laptops</a>
+        <a routerLink="/" [queryParams]="{q:'phone'}" class="sub-link">Phones</a>
+        <a routerLink="/" [queryParams]="{q:'tablet'}" class="sub-link">Tablets</a>
+        <a routerLink="/" [queryParams]="{q:'monitor'}" class="sub-link">Monitors</a>
+        <a routerLink="/" [queryParams]="{q:'certified'}" class="sub-link sub-hot">Certified Refurbished</a>
+        <a routerLink="/" [queryParams]="{q:'deals'}" class="sub-link sub-hot">Today's Deals</a>
+        <a routerLink="/" class="sub-link">Customer Service</a>
+      </nav>
+
+    <!-- ─── Mobile full-screen overlay ─── -->
+    <div class="mobile-overlay" [class.open]="mobileMenuOpen" aria-hidden="{{ !mobileMenuOpen }}">
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a routerLink="/" class="mobile-link" (click)="mobileMenuOpen = false">Products</a>
+        <a routerLink="/" [queryParams]="{q:'deals'}" class="mobile-link" (click)="mobileMenuOpen = false">Deals</a>
+        <div class="mobile-divider"></div>
+        <ng-container *ngIf="user$ | async as user; else guestMobile">
+          <a routerLink="/account" class="mobile-link" (click)="mobileMenuOpen = false">Account</a>
+          <a routerLink="/orders" class="mobile-link" (click)="mobileMenuOpen = false">Orders</a>
+          <button class="mobile-link mobile-signout" (click)="logout(); mobileMenuOpen = false">Sign out</button>
+        </ng-container>
+        <ng-template #guestMobile>
+          <a routerLink="/login" class="mobile-link" (click)="mobileMenuOpen = false">Sign in</a>
+          <a routerLink="/orders" class="mobile-link" (click)="mobileMenuOpen = false">Orders</a>
+        </ng-template>
+      </nav>
+    </div>
+
+    </div><!-- /amz-header -->
+
+    <!-- ─── Address modal (keep existing) ─── -->
     <div class="address-overlay" *ngIf="showAddressModal" (click)="closeAddressModal()">
       <section class="address-modal" (click)="$event.stopPropagation()">
         <div class="modal-head">
@@ -130,7 +190,7 @@ import { AuthUser } from '../../core/models/user.model';
         <div class="saved-list" *ngIf="hasSavedAddress">
           <button type="button" class="address-option active" (click)="useSavedAddress()">
             <strong>{{ savedAddress?.fullName || 'Saved address' }}</strong>
-            <span>{{ savedAddress?.street }}<span *ngIf="savedAddress?.extra">, {{ savedAddress?.extra }}</span></span>
+            <span>{{ savedAddress?.street }}<span *ngIf="savedAddress?.extra">, {{ savedAddress.extra }}</span></span>
             <span>{{ savedAddress?.city }} {{ savedAddress?.state }} {{ savedAddress?.zip }}</span>
             <em>Default delivery address</em>
           </button>
@@ -233,304 +293,424 @@ import { AuthUser } from '../../core/models/user.model';
       </section>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
-    .shell {
+    :host {
+      --amz-dark:   oklch(14% 0.018 265);
+      --amz-darker: oklch(10% 0.012 265);
+      --amz-accent: oklch(63% 0.165 55);
+      --amz-accent-fg: oklch(14% 0.05 55);
+      --amz-hover:  oklch(100% 0 0 / 0.10);
+      --amz-border: oklch(100% 0 0 / 0.14);
+      --search-h: 42px;
+      --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --dur-base: 200ms;
+      --r-pill: 9999px;
+      /* modal tokens */
+      --surface: oklch(100% 0 0);
+      --shell: oklch(96% 0.005 265);
+      --ink: oklch(11% 0.015 265);
+      --ink-2: oklch(36% 0.012 265);
+      --ink-3: oklch(56% 0.008 265);
+      --border: oklch(91.5% 0.005 265);
+      --shadow-md: 0 4px 16px oklch(0% 0 0 / 0.07);
+      --accent: oklch(63% 0.165 55);
+      --accent-fg: oklch(18% 0.05 55);
+      display: block;
+      font-family: var(--font);
+    }
+
+    /* ── WRAPPER ────────────────────────────────────────────── */
+    .amz-header {
       position: sticky;
       top: 0;
-      z-index: 60;
-      background: #131a22;
-      box-shadow: 0 4px 18px rgba(15, 17, 17, 0.14);
+      z-index: 100;
+      background: var(--amz-dark);
     }
 
-    .header {
-      display: grid;
-      grid-template-columns: auto auto minmax(320px, 1fr) auto auto auto auto auto;
+    /* ══ TOP BAR ══════════════════════════════════════════════ */
+    .top-bar {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      min-height: 72px;
-      padding: 0 14px;
-      color: #fff;
-    }
-
-    .brand,
-    .delivery,
-    .locale,
-    .account-link,
-    .orders-link,
-    .cart-link,
-    .signout-link {
-      min-height: 52px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      transition:
-        border-color 0.18s ease,
-        background-color 0.18s ease,
-        transform 0.18s ease,
-        box-shadow 0.18s ease;
-    }
-
-    .brand,
-    .delivery,
-    .locale,
-    .account-link,
-    .orders-link,
-    .cart-link {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .brand:hover,
-    .delivery:hover,
-    .locale:hover,
-    .account-link:hover,
-    .orders-link:hover,
-    .cart-link:hover,
-    .signout-link:hover {
-      border-color: rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    .brand {
-      padding: 8px 10px 8px 6px;
-      min-width: 176px;
-      overflow: hidden;
-    }
-
-    .brand:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.18);
-    }
-
-    .brand-mark {
-      display: block;
-      width: 164px;
-      height: 44px;
-      overflow: hidden;
-      border-radius: 8px;
-    }
-
-    .brand-logo {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-      transform: scale(1.72);
-      transform-origin: center;
-      filter: saturate(1.02) contrast(1.02);
-    }
-
-    .delivery {
-      border: 1px solid transparent;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
-      gap: 8px;
+      gap: 4px;
       padding: 8px 12px;
-      text-align: left;
+      background: var(--amz-dark);
     }
 
-    .delivery:hover,
-    .account-link:hover,
-    .orders-link:hover,
-    .cart-link:hover,
-    .locale:hover,
-    .signout-link:hover {
-      transform: translateY(-1px);
-    }
-
-    .delivery-icon {
-      display: inline-flex;
-      width: 18px;
-      height: 18px;
-      color: #fff;
-      opacity: 0.9;
-      margin-top: 8px;
-    }
-
-    .delivery-icon svg,
-    .search-button svg,
-    .cart-icon svg {
-      width: 100%;
-      height: 100%;
-    }
-
-    .delivery-copy {
-      display: grid;
-      gap: 2px;
-      line-height: 1.05;
-    }
-
-    .delivery-label,
-    .account-top {
-      font-size: 11px;
-      color: #b7c3ce;
-      font-weight: 600;
-    }
-
-    .delivery-copy strong,
-    .account-link strong,
-    .orders-link strong,
-    .cart-link strong {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .search {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: stretch;
-      min-width: 0;
-      height: 46px;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 0 0 3px transparent;
-      transition:
-        box-shadow 0.15s ease,
-        transform 0.18s ease;
-    }
-
-    .search:focus-within {
-      box-shadow: 0 0 0 3px #f3a847;
-      transform: translateY(-1px);
-    }
-
-    .search-category,
-    .search-button {
-      border: 0;
-      cursor: pointer;
-    }
-
-    .search-category {
-      min-width: 64px;
-      padding: 0 14px;
-      background: linear-gradient(180deg, #f1f1f1 0%, #dddddd 100%);
-      color: #444;
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .search-category:hover {
-      background: linear-gradient(180deg, #ececec 0%, #d4d4d4 100%);
-    }
-
-    .search-input {
-      min-width: 0;
-      border: 0;
-      padding: 0 14px;
-      font-size: 16px;
-      color: #111;
-      outline: none;
-    }
-
-    .search-input::placeholder {
-      color: #6b7280;
-    }
-
-    .search-button {
-      display: inline-flex;
+    /* Logo */
+    .logo {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      width: 52px;
-      background: linear-gradient(180deg, #f8c471 0%, #f3a847 100%);
-      color: #111827;
-      transition: filter 0.18s ease;
+      gap: 8px;
+      text-decoration: none;
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      transition: border-color var(--dur-base) var(--ease-out);
     }
+    .logo:hover { border-color: #fff; }
 
-    .search-button:hover {
-      filter: brightness(0.96);
-    }
+    .logo-icon { flex-shrink: 0; width: 32px; height: 32px; }
 
-    .locale {
-      gap: 6px;
-      padding: 8px 10px;
-      font-weight: 700;
-    }
-
-    .flag {
-      font-size: 18px;
+    .logo-text {
+      display: flex;
+      flex-direction: column;
       line-height: 1;
     }
-
-    .locale-code {
-      font-size: 14px;
-    }
-
-    .account-link,
-    .orders-link {
-      display: grid;
-      align-content: center;
-      padding: 8px 10px;
-      line-height: 1.05;
-      white-space: nowrap;
-    }
-
-    .signout-link {
-      border: 1px solid transparent;
-      background: transparent;
+    .logo-name {
+      font-size: 0.9rem;
+      font-weight: 800;
       color: #fff;
-      padding: 0 12px;
-      font-size: 13px;
-      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .logo-arc {
+      display: block;
+      width: 88px;
+      height: 8px;
+      margin-top: 2px;
+    }
+
+    /* Deliver to */
+    .deliver-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: none;
+      color: #fff;
       cursor: pointer;
+      font-family: var(--font);
+      transition: border-color var(--dur-base) var(--ease-out);
+      flex-shrink: 0;
+    }
+    .deliver-btn:hover { border-color: #fff; }
+
+    .deliver-icon { color: #fff; flex-shrink: 0; width: 14px; height: 18px; }
+
+    .deliver-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+      text-align: left;
+    }
+    .deliver-label {
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.75);
+    }
+    .deliver-value {
+      font-size: 0.8rem;
+      font-weight: 700;
       white-space: nowrap;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .cart-link {
-      position: relative;
-      gap: 6px;
-      padding: 8px 10px;
-      white-space: nowrap;
+    /* Search bar */
+    .search-bar {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      height: var(--search-h);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      transition: border-color var(--dur-base) var(--ease-out);
+      min-width: 0;
+    }
+    .search-bar:focus-within {
+      border-color: var(--amz-accent);
     }
 
-    .cart-icon {
-      position: relative;
-      display: inline-flex;
+    .search-cat {
+      height: 100%;
+      padding: 0 10px;
+      background: oklch(87% 0.005 265);
+      color: oklch(20% 0.015 265);
+      border: none;
+      border-right: 1px solid oklch(75% 0.005 265);
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      outline: none;
+    }
+    .search-divider { display: none; }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: #fff;
+      padding: 0 14px;
+      font-size: 0.95rem;
+      font-family: var(--font);
+      color: oklch(11% 0.015 265);
+      outline: none;
+    }
+    .search-input::placeholder { color: oklch(55% 0.008 265); }
+
+    .search-btn {
+      display: flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
+      width: 46px;
+      flex-shrink: 0;
+      background: var(--amz-accent);
+      color: var(--amz-accent-fg);
+      border: none;
+      cursor: pointer;
+      transition: filter var(--dur-base) var(--ease-out);
+    }
+    .search-btn:hover { filter: brightness(1.08); }
+
+    /* Language selector */
+    .lang-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: none;
       color: #fff;
+      cursor: pointer;
+      font-family: var(--font);
+      flex-shrink: 0;
+    }
+    .lang-btn:hover { border-color: #fff; }
+    .lang-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
-    .badge {
+    /* Account / Orders */
+    .account-group { flex-shrink: 0; }
+
+    .acct-btn {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      text-decoration: none;
+      color: #fff;
+      cursor: pointer;
+      background: none;
+      font-family: var(--font);
+      transition: border-color var(--dur-base) var(--ease-out);
+      white-space: nowrap;
+    }
+    .acct-btn:hover { border-color: #fff; }
+
+    .acct-top {
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.78);
+    }
+    .acct-main {
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .acct-main svg { opacity: 0.7; }
+
+    .orders-btn { margin-left: 2px; }
+
+    /* Cart */
+    .cart-btn {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      text-decoration: none;
+      color: #fff;
+      transition: border-color var(--dur-base) var(--ease-out);
+      flex-shrink: 0;
+    }
+    .cart-btn:hover { border-color: #fff; }
+
+    .cart-icon-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .cart-count {
       position: absolute;
       top: -4px;
       right: -4px;
       min-width: 18px;
       height: 18px;
       padding: 0 4px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #f59e0b;
-      color: #111827;
+      border-radius: 9999px;
+      background: var(--amz-accent);
+      color: var(--amz-accent-fg);
       font-size: 11px;
       font-weight: 900;
-      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
+    .cart-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding-bottom: 4px;
+    }
+
+    /* Hamburger */
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color var(--dur-base) var(--ease-out);
+    }
+    .hamburger:hover { border-color: #fff; }
+
+    .bar {
+      display: block;
+      width: 20px;
+      height: 2px;
+      border-radius: 2px;
+      background: #fff;
+      transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-base) var(--ease-out);
+      transform-origin: center;
+    }
+    .hamburger.is-open .bar-1 { transform: translateY(7px) rotate(45deg); }
+    .hamburger.is-open .bar-2 { opacity: 0; transform: scaleX(0); }
+    .hamburger.is-open .bar-3 { transform: translateY(-7px) rotate(-45deg); }
+
+    /* ══ SECONDARY NAV ════════════════════════════════════════ */
+    .sub-nav {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0 12px;
+      background: var(--amz-darker);
+      height: 38px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sub-nav::-webkit-scrollbar { display: none; }
+
+    .sub-all,
+    .sub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      padding: 0 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      text-decoration: none;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: var(--font);
+    }
+    .sub-all:hover,
+    .sub-link:hover { border-color: #fff; }
+
+    .sub-all {
+      font-weight: 700;
+      padding: 0 12px;
+    }
+
+    .sub-hot { color: var(--amz-accent); }
+
+    /* ── Mobile overlay ─────────────────────────────────────── */
+    .mobile-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--amz-dark);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms var(--ease-out);
+    }
+    .mobile-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .mobile-nav {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      max-width: 320px;
+      padding: 0 24px;
+    }
+
+    .mobile-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 56px;
+      border-radius: 8px;
+      padding: 0 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.85);
+      text-decoration: none;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out);
+    }
+    .mobile-link:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .mobile-signout { color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+    .mobile-divider { width: 48px; height: 1px; background: rgba(255,255,255,0.12); margin: 12px auto; }
+
+    /* ── Address modal ──────────────────────────────────────── */
     .address-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.46);
+      background: oklch(0% 0 0 / 0.46);
       display: grid;
       place-items: center;
       padding: 24px;
-      z-index: 90;
+      z-index: 200;
       backdrop-filter: blur(6px);
     }
 
     .address-modal {
       width: min(540px, 100%);
       border-radius: 20px;
-      border: 1px solid #d9dee3;
-      background: #fff;
-      box-shadow: 0 26px 70px rgba(15, 23, 42, 0.26);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 26px 70px oklch(0% 0 0 / 0.22);
       overflow: hidden;
       max-height: min(88vh, 820px);
       overflow-y: auto;
@@ -541,21 +721,19 @@ import { AuthUser } from '../../core/models/user.model';
       justify-content: space-between;
       gap: 18px;
       padding: 22px 22px 16px;
-      border-bottom: 1px solid #ebeff2;
+      border-bottom: 1px solid var(--border);
     }
 
     .modal-head h2 {
       margin: 0 0 10px;
       font-size: 18px;
       line-height: 1.05;
-      color: #111827;
+      color: var(--ink);
     }
 
-    .modal-head p,
-    .saved-summary p,
-    .form-note p {
+    .modal-head p {
       margin: 0;
-      color: #5f6b76;
+      color: var(--ink-3);
       line-height: 1.55;
       font-size: 14px;
     }
@@ -563,12 +741,13 @@ import { AuthUser } from '../../core/models/user.model';
     .modal-close {
       width: 34px;
       height: 34px;
-      border-radius: 999px;
+      border-radius: var(--r-pill);
       border: 0;
       background: transparent;
-      color: #111827;
+      color: var(--ink);
       font-size: 28px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .saved-list {
@@ -581,29 +760,28 @@ import { AuthUser } from '../../core/models/user.model';
       display: grid;
       gap: 4px;
       width: 100%;
-      padding: 14px 14px 12px;
+      padding: 14px;
       border-radius: 14px;
-      border: 1px solid #cfd6dc;
-      background: #fff;
-      color: #111827;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       text-align: left;
       cursor: pointer;
+      transition: border-color var(--dur-base) var(--ease-out);
     }
 
-    .address-option strong {
-      font-size: 15px;
-    }
+    .address-option strong { font-size: 15px; }
 
     .address-option span,
     .address-option em {
       font-size: 13px;
-      color: #4b5563;
+      color: var(--ink-2);
       font-style: normal;
     }
 
     .address-option.active {
-      border-color: #9aa7b3;
-      box-shadow: inset 0 0 0 1px #9aa7b3;
+      border-color: oklch(56% 0.008 265);
+      box-shadow: inset 0 0 0 1px oklch(56% 0.008 265);
     }
 
     .quick-grid {
@@ -615,8 +793,8 @@ import { AuthUser } from '../../core/models/user.model';
     .quick-card {
       padding: 14px;
       border-radius: 16px;
-      border: 1px solid #e5e7eb;
-      background: #fbfcfd;
+      border: 1px solid var(--border);
+      background: var(--shell);
     }
 
     .quick-head {
@@ -627,7 +805,7 @@ import { AuthUser } from '../../core/models/user.model';
 
     .quick-head strong {
       font-size: 15px;
-      color: #111827;
+      color: var(--ink);
     }
 
     .quick-kicker {
@@ -635,7 +813,7 @@ import { AuthUser } from '../../core/models/user.model';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: .05em;
-      color: #6b7280;
+      color: var(--ink-3);
     }
 
     .quick-row {
@@ -648,16 +826,18 @@ import { AuthUser } from '../../core/models/user.model';
     .country-select {
       min-height: 44px;
       border-radius: 14px;
-      border: 1px solid #cfd6dc;
-      background: #fff;
+      border: 1px solid var(--border);
+      background: var(--surface);
       padding: 0 14px;
       outline: none;
+      color: var(--ink);
+      font-family: var(--font);
     }
 
     .zip-input:focus,
     .country-select:focus {
-      border-color: #f3a847;
-      box-shadow: 0 0 0 3px rgba(243, 168, 71, 0.2);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px oklch(63% 0.165 55 / 0.2);
     }
 
     .zip-apply,
@@ -665,25 +845,32 @@ import { AuthUser } from '../../core/models/user.model';
     .save-full {
       min-height: 44px;
       padding: 0 18px;
-      border-radius: 999px;
-      border: 1px solid #d1d5db;
-      background: #fff;
-      color: #111827;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       font-weight: 700;
       cursor: pointer;
+      font-family: var(--font);
+      transition: background var(--dur-base) var(--ease-out);
+    }
+
+    .zip-apply:hover,
+    .done-button:hover {
+      background: var(--shell);
     }
 
     .form-toggle-row {
       display: flex;
       justify-content: space-between;
-      align-items: end;
+      align-items: flex-end;
       gap: 16px;
       padding: 18px 22px 0;
     }
 
     .form-toggle-row p {
       margin: 6px 0 0;
-      color: #5f6b76;
+      color: var(--ink-3);
       font-size: 13px;
       line-height: 1.55;
     }
@@ -691,13 +878,14 @@ import { AuthUser } from '../../core/models/user.model';
     .manage-link {
       min-height: 38px;
       padding: 0 14px;
-      border-radius: 999px;
-      border: 1px solid #c7d0d9;
-      background: #fff;
-      color: #111827;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      font-family: var(--font);
     }
 
     .address-form {
@@ -721,7 +909,7 @@ import { AuthUser } from '../../core/models/user.model';
       font-weight: 700;
       letter-spacing: .03em;
       text-transform: uppercase;
-      color: #5f6b76;
+      color: var(--ink-3);
     }
 
     .field em {
@@ -733,23 +921,29 @@ import { AuthUser } from '../../core/models/user.model';
     .field input {
       min-height: 48px;
       border-radius: 14px;
-      border: 1px solid #d7dde3;
-      background: #fff;
+      border: 1px solid var(--border);
+      background: var(--surface);
       padding: 0 14px;
-      color: #111827;
+      color: var(--ink);
       outline: none;
-      transition: border-color .18s ease, box-shadow .18s ease;
+      font-family: var(--font);
+      transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
     }
 
     .field input:focus {
-      border-color: #f3a847;
-      box-shadow: 0 0 0 3px rgba(243, 168, 71, 0.24);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px oklch(63% 0.165 55 / 0.24);
     }
 
     .save-full {
       grid-column: 1 / -1;
-      border-color: #f0c14b;
-      background: #ffd814;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+    }
+
+    .save-full:hover {
+      filter: brightness(1.05);
     }
 
     .modal-actions {
@@ -760,92 +954,34 @@ import { AuthUser } from '../../core/models/user.model';
 
     .done-button {
       min-width: 92px;
-      border-color: #f0c14b;
-      background: #ffd814;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
     }
 
-    @media (max-width: 1280px) {
-      .header {
-        grid-template-columns: auto auto minmax(220px, 1fr) auto auto auto auto;
-      }
-
-      .signout-link {
-        display: none;
-      }
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .deliver-btn { display: none; }
+      .orders-btn { display: none; }
+      .acct-main svg { display: none; }
     }
 
-    @media (max-width: 1080px) {
-      .header {
-        grid-template-columns: auto 1fr auto auto;
-        grid-template-areas:
-          "brand locale account cart"
-          "delivery delivery orders orders"
-          "search search search search";
-        gap: 8px;
-        padding: 10px 12px 12px;
-      }
-
-      .brand { grid-area: brand; }
-      .locale { grid-area: locale; justify-self: end; }
-      .account-link { grid-area: account; }
-      .orders-link { grid-area: orders; }
-      .cart-link { grid-area: cart; justify-self: end; }
-      .delivery { grid-area: delivery; }
-      .search { grid-area: search; }
-
-      .brand-logo {
-        transform: scale(1.68);
-      }
+    @media (max-width: 768px) {
+      .account-group { display: none; }
+      .orders-btn { display: none; }
+      .hamburger { display: flex; }
+      .sub-nav { display: none; }
+      .top-bar { gap: 8px; }
     }
 
-    @media (max-width: 760px) {
-      .header {
-        grid-template-columns: auto 1fr auto;
-        grid-template-areas:
-          "brand locale cart"
-          "search search search"
-          "delivery account orders";
-      }
-
-      .account-link strong,
-      .orders-link strong,
-      .cart-link strong,
-      .delivery-copy strong {
-        font-size: 13px;
-      }
-
-      .account-top,
-      .delivery-label {
-        font-size: 11px;
-      }
-    }
-
-    @media (max-width: 560px) {
-      .header {
-        grid-template-columns: auto auto;
-        grid-template-areas:
-          "brand cart"
-          "search search"
-          "delivery delivery"
-          "account orders";
-      }
-
-      .locale {
-        display: none;
-      }
-
-      .brand-logo {
-        transform: scale(1.64);
-      }
-
-      .address-form {
-        grid-template-columns: 1fr;
-      }
-
-      .form-toggle-row,
-      .quick-row {
-        grid-template-columns: 1fr;
+    @media (max-width: 480px) {
+      .logo-text { display: none; }
+      .cart-label { display: none; }
+      .address-form { grid-template-columns: 1fr; }
+      .form-toggle-row, .quick-row {
+        flex-direction: column;
         display: grid;
+        grid-template-columns: 1fr;
       }
     }
   `],
@@ -865,6 +1001,8 @@ export class HeaderComponent implements OnDestroy {
   showAddressForm = false;
   zipOnly = '';
   selectedCountry = 'Bahamas';
+  searchOpen = false;
+  mobileMenuOpen = false;
   countryOptions = [
     'Bahamas',
     'Canada',
