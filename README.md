@@ -31,28 +31,28 @@ checkout con Stripe, historial de órdenes con factura PDF y panel de administra
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## 📑 Contenido
+## <img src="docs/readme/ic-indice.svg" width="24" height="24" alt=""> Contenido
 
 - [El problema](#-el-problema)
 - [La solución](#-la-solución)
 - [Funcionalidades](#-funcionalidades)
-- [Arquitectura](#️-arquitectura)
+- [Arquitectura](#-arquitectura)
 - [Flujos de trabajo](#-flujos-de-trabajo)
-- [Modelo de datos](#️-modelo-de-datos)
+- [Modelo de datos](#-modelo-de-datos)
 - [Criterios y decisiones](#-criterios-y-decisiones)
 - [Stack](#-stack)
-- [Estructura del repo](#️-estructura-del-repo)
+- [Estructura del repo](#-estructura-del-repo)
 - [Puesta en marcha](#-puesta-en-marcha)
 - [Pruebas y calidad](#-pruebas-y-calidad)
 - [Despliegue](#-despliegue)
 - [Estado y pendientes](#-estado-y-pendientes)
 - [Licencia y autoría](#-licencia-y-autoría)
 
-## 🧩 El problema
+## <img src="docs/readme/ic-problema.svg" width="24" height="24" alt=""> El problema
 
 Un comercio de equipos reacondicionados tiene stock unitario y precios que cambian: si el carrito confía en el precio que manda el navegador, o si una orden se marca como pagada porque el cliente volvió de la pasarela, se venden equipos que ya no existen o al precio equivocado. Además, el cliente necesita su comprobante y el equipo interno, una forma simple de cargar productos y mover las órdenes.
 
-## 💡 La solución
+## <img src="docs/readme/ic-solucion.svg" width="24" height="24" alt=""> La solución
 
 Un monorepo con una **API NestJS** que recalcula precios y stock en el servidor, crea la orden dentro de una transacción y solo la da por pagada cuando **Stripe lo confirma por webhook firmado**, y una **web Angular** con storefront, cuenta y panel.
 
@@ -62,7 +62,7 @@ Un monorepo con una **API NestJS** que recalcula precios y stock en el servidor,
 | **Cliente** (`USER`) | Se registra, recupera su contraseña, paga con Stripe, ve sus órdenes y descarga facturas |
 | **Administrador** (`ADMIN`) | Ve el resumen, crea, edita y activa productos con imágenes, y cambia el estado de las órdenes |
 
-## ✨ Funcionalidades
+## <img src="docs/readme/ic-funcionalidades.svg" width="24" height="24" alt=""> Funcionalidades
 
 <details open>
 <summary><b>Storefront y cuenta</b></summary>
@@ -97,7 +97,7 @@ Un monorepo con una **API NestJS** que recalcula precios y stock en el servidor,
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## 🏗️ Arquitectura
+## <img src="docs/readme/ic-arquitectura.svg" width="24" height="24" alt=""> Arquitectura
 
 <img src="docs/readme/flujo.svg" alt="Cómo se compra: el cliente arma el carrito, la API crea la orden con precio y stock del servidor, Stripe cobra en su checkout alojado, el webhook firmado confirma el pago y la factura sale en PDF con Puppeteer" width="100%">
 
@@ -118,7 +118,7 @@ flowchart LR
 
 La API está dividida por dominio (controladores, servicios y Prisma). La web genera salida de servidor, pero las rutas actuales usan `RenderMode.Client`; el servidor SSR solo acepta los hosts declarados (`NG_ALLOWED_HOSTS`) para evitar SSRF. No hay colas ni workers: el único proceso asíncrono es el webhook de Stripe.
 
-## 🔄 Flujos de trabajo
+## <img src="docs/readme/ic-flujos.svg" width="24" height="24" alt=""> Flujos de trabajo
 
 ### Compra y confirmación del pago
 
@@ -169,7 +169,7 @@ El paso a `PAID` solo lo hace el webhook. El cambio manual desde el panel acepta
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## 🗃️ Modelo de datos
+## <img src="docs/readme/ic-datos.svg" width="24" height="24" alt=""> Modelo de datos
 
 ```mermaid
 erDiagram
@@ -226,7 +226,7 @@ erDiagram
 
 Roles `ADMIN` y `USER`; relaciones de producto `FREQUENTLY_BOUGHT`, `SIMILAR` y `ACCESSORY`. Correo, SKU, número de orden y relaciones duplicadas tienen restricción única. Hay esquema y seed, pero **no migraciones versionadas**.
 
-## 🧭 Criterios y decisiones
+## <img src="docs/readme/ic-criterios.svg" width="24" height="24" alt=""> Criterios y decisiones
 
 | Decisión | Por qué |
 |---|---|
@@ -239,7 +239,7 @@ Roles `ADMIN` y `USER`; relaciones de producto `FREQUENTLY_BOUGHT`, `SIMILAR` y 
 | Rate limiting global y más estricto en identidad | Frena fuerza bruta en login y recuperación |
 | `ValidationPipe` con whitelist y rechazo de campos extra | Nada que no esté en el DTO llega al servicio |
 
-## 🧱 Stack
+## <img src="docs/readme/ic-stack.svg" width="24" height="24" alt=""> Stack
 
 | Capa | Tecnología | Versión |
 |---|---|---|
@@ -252,7 +252,7 @@ Roles `ADMIN` y `USER`; relaciones de producto `FREQUENTLY_BOUGHT`, `SIMILAR` y 
 | Pruebas | Jest + Supertest (API) · Vitest + TestBed (web) | 30 · 4.1 |
 | Infra | Docker Compose: PostgreSQL, API, web y pgAdmin | imágenes `node:24.21.0-bookworm-slim` |
 
-## 🗂️ Estructura del repo
+## <img src="docs/readme/ic-estructura.svg" width="24" height="24" alt=""> Estructura del repo
 
 ```text
 backend/techreturns-api/
@@ -272,7 +272,7 @@ package.json           atajos del workspace (db, api, web, up, logs)
 
 Las carpetas de la API y la web conservan los README de plantilla de NestJS y Angular CLI.
 
-## 🚀 Puesta en marcha
+## <img src="docs/readme/ic-arranque.svg" width="24" height="24" alt=""> Puesta en marcha
 
 Requisitos: Node.js 24.21.0 (`nvm use`), npm, Docker Compose y credenciales propias de Stripe y SMTP si se prueban esas integraciones. Stripe CLI es opcional para recibir webhooks en local.
 
@@ -294,7 +294,7 @@ Alternativa con todo en contenedores: `npm run up` desde la raíz (equivale a `d
 
 Variables de `backend/techreturns-api/.env` (sin valores en el repo): `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`, `CORS_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y `STRIPE_TAX_ENABLED`. Para servir la web bajo otro dominio, agrégalo a `NG_ALLOWED_HOSTS`.
 
-## 🧪 Pruebas y calidad
+## <img src="docs/readme/ic-pruebas.svg" width="24" height="24" alt=""> Pruebas y calidad
 
 ```bash
 cd backend/techreturns-api
@@ -311,18 +311,18 @@ npm run build
 - La última verificación documentada (Node 24.21) dio 2 pruebas en verde en la API, 8 en la web, builds correctos y `npm audit` sin vulnerabilidades; no se volvió a correr para este README.
 - ESLint y Prettier en la API; presupuestos de tamaño en el build de Angular. Sin cobertura medida ni CI.
 
-## 🚢 Despliegue
+## <img src="docs/readme/ic-despliegue.svg" width="24" height="24" alt=""> Despliegue
 
 Solo hay entorno local en contenedores: `docker-compose.yml` levanta PostgreSQL 15 con volumen nombrado, la API (con Chromium para los PDF y las imágenes subidas en un volumen enlazado), la web y pgAdmin opcional. No hay workflows de CI/CD ni configuración de un servidor de producción.
 
-## 📌 Estado y pendientes
+## <img src="docs/readme/ic-estado.svg" width="24" height="24" alt=""> Estado y pendientes
 
 - **Último commit:** 12 de septiembre de 2026 (`chore: upgrade stack (Angular 22, Prisma 7, TS 6, Node 24.21 LTS) and fix build/test issues`), rama `main`, 8 commits.
 - **Demo funcional**: el flujo de compra y el panel están implementados y compilan.
 - Pendiente: impuestos oficiales (el commit del sprint 4 lo marca como faltante; Stripe Tax está detrás de `STRIPE_TAX_ENABLED`), migraciones versionadas, más pruebas de reglas de negocio, CSP, CI y despliegue. El envío está limitado a direcciones de Estados Unidos en el checkout, y la cancelación automática de checkouts fallidos existe en el servicio pero ningún evento la invoca.
 - El JWT vive en `localStorage`: antes de publicar hay que cuidar especialmente el riesgo de XSS.
 
-## 📄 Licencia y autoría
+## <img src="docs/readme/ic-licencia.svg" width="24" height="24" alt=""> Licencia y autoría
 
 Software propietario. Todos los derechos reservados: no se distribuye sin autorización. Claves de Stripe y Google Maps, secretos JWT y de webhook, credenciales SMTP y de base, y las cuentas del seed nunca se publican.
 
